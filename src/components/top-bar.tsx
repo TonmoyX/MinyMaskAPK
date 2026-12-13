@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Search, Send } from 'lucide-react-native';
+import { ArrowLeft, Search } from 'lucide-react-native';
+import { Send } from '@/components/send-icon';
 import type { ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +12,7 @@ import { useAuth } from '@/providers/auth';
 import { useChrome } from '@/providers/chrome';
 import { useSettings } from '@/providers/settings';
 import { goHomeTop } from '@/lib/home-events';
+import { AiMark } from './ai-mark';
 import { CountBadge } from './ui';
 import { BrandName } from './brand-name';
 
@@ -36,17 +38,17 @@ export function useTopBarSpace() {
 }
 
 /**
- * Phone top bar from the web app: logo (→ Home) · search · messages. `collapsible`: floats over the page (which
+ * Phone top bar from the web app: logo (→ Home) · search · DualSphere AI (while the server has it on) · messages. `collapsible`: floats over the page (which
  * leaves room with useTopBarSpace) and slides up out of the way on scroll down — moved on the native driver, so the
  * page never re-lays out while scrolling.
  */
-export function TopBar({ active, collapsible, right }: { active?: 'messages' | 'search'; collapsible?: boolean; right?: ReactNode } = {}) {
+export function TopBar({ active, collapsible, right }: { active?: 'messages' | 'search' | 'ai'; collapsible?: boolean; right?: ReactNode } = {}) {
   const { c } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const dm = useDmUnread();
   const { anim } = useChrome();
-  const { site } = useSettings();
+  const { site, ai } = useSettings();
   const row = (
     <View style={styles.row}>
       <View style={{ flex: 1, flexDirection: 'row' }}>
@@ -57,6 +59,9 @@ export function TopBar({ active, collapsible, right }: { active?: 'messages' | '
         </Pressable>
       </View>
       <IconBtn onPress={() => router.push('/search')} label="Search" active={active === 'search'}><Search size={24} color={active === 'search' ? c.primary : c.mutedFg} /></IconBtn>
+      {!!ai?.enabled && (
+        <IconBtn onPress={() => router.navigate('/ai')} label="DualSphere AI" active={active === 'ai'}><AiMark size={30} active={active === 'ai'} /></IconBtn>
+      )}
       <IconBtn onPress={() => (active === 'messages' ? router.navigate('/messages') : router.push('/messages'))} label="Messages" active={active === 'messages'}>
         <Send size={23} color={active === 'messages' ? c.primary : c.mutedFg} />
         <CountBadge n={dm} />

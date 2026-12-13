@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
  * "You" holds the menu these settings live in); the rest can be taken out. A tab that's taken out moves into the
  * account menu (above Saved) — its page stays the same.
  */
-export const HIDEABLE_TABS = ['reels', 'ai', 'friends', 'communities', 'notifications'] as const;
+export const HIDEABLE_TABS = ['reels', 'friends', 'communities', 'notifications'] as const;
 export type HideableTab = (typeof HIDEABLE_TABS)[number];
 
 const KEY = 'tabs_hidden';

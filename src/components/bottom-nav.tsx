@@ -9,26 +9,23 @@ import { HIDEABLE_TABS, setTabHidden, useHiddenTabs, type HideableTab } from '@/
 import { useTheme } from '@/lib/theme';
 import { useAuth } from '@/providers/auth';
 import { useChrome } from '@/providers/chrome';
-import { useSettings } from '@/providers/settings';
 import { useToast } from '@/providers/toast';
-import { AiMark } from './ai-mark';
 import { Glass, NAV_H, navBottom, type BlurTarget } from './glass';
 import { Avatar, CountBadge, Sheet, SheetItem } from './ui';
 
-export const TAB_NAMES = ['index', 'reels', 'ai', 'friends', 'communities', 'notifications', 'menu'] as const;
+export const TAB_NAMES = ['index', 'reels', 'friends', 'communities', 'notifications', 'menu'] as const;
 export type TabName = (typeof TAB_NAMES)[number];
 
 /**
  * The tabs in the bar right now — all but Home and "You" can be taken out (Display & accessibility → they move into
- * the menu). AI only shows while the server has it switched on.
+ * the menu). DualSphere AI isn't one of them: it opens from the top bar, next to Search.
  */
 export function useVisibleTabs(): readonly TabName[] {
   const hidden = useHiddenTabs() as readonly string[];
-  const aiOn = !!useSettings().ai?.enabled;
-  return TAB_NAMES.filter((n) => !hidden.includes(n) && (n !== 'ai' || aiOn));
+  return TAB_NAMES.filter((n) => !hidden.includes(n));
 }
 const ICONS = { index: Home, reels: Clapperboard, friends: Users, communities: UsersRound, notifications: Bell } as const;
-const LABELS: Record<TabName, string> = { index: 'Home', reels: 'Reels', ai: 'DualSphere AI', friends: 'Friends', communities: 'Communities', notifications: 'Notifications', menu: 'Your account' };
+const LABELS: Record<TabName, string> = { index: 'Home', reels: 'Reels', friends: 'Friends', communities: 'Communities', notifications: 'Notifications', menu: 'Your account' };
 const isHideable = (n: TabName): n is HideableTab => (HIDEABLE_TABS as readonly string[]).includes(n);
 
 /**
@@ -38,7 +35,8 @@ const isHideable = (n: TabName): n is HideableTab => (HIDEABLE_TABS as readonly 
  * A floating, rounded liquid-glass bar over the page (the page scrolls under it; lists leave room via useNavSpace).
  */
 export function BottomNav({ active, onTab, collapsible = true, blurTarget }: {
-  active?: TabName; onTab: (name: TabName) => void; collapsible?: boolean; blurTarget?: BlurTarget | null;
+  /** 'ai' = the AI page, which has no tab of its own (no tab is lit there) */
+  active?: TabName | 'ai'; onTab: (name: TabName) => void; collapsible?: boolean; blurTarget?: BlurTarget | null;
 }) {
   const { c, isDark } = useTheme();
   const { user } = useAuth();
@@ -48,7 +46,7 @@ export function BottomNav({ active, onTab, collapsible = true, blurTarget }: {
   const toast = useToast();
   const [holding, setHolding] = useState<HideableTab | null>(null); // press-and-hold on a tab → "Remove from tab bar"
   // A page whose tab was taken out (opened from the menu) → the "You" tab stays lit (it came from there)
-  const lit: TabName | undefined = active && !tabs.includes(active) ? 'menu' : active;
+  const lit: TabName | undefined = active === 'ai' ? undefined : active && !tabs.includes(active) ? 'menu' : active;
   const { data: unread } = useQuery({ queryKey: ['notifications', 'unread'], queryFn: () => get<{ count: number }>('/notifications/unread-count'), enabled: !!user, refetchInterval: 60_000 });
   const { data: fc } = useQuery({ queryKey: ['friends', 'counts'], queryFn: () => get<{ incoming: number }>('/friends/counts'), enabled: !!user, refetchInterval: 120_000 });
   const badges: Partial<Record<TabName, number>> = { notifications: unread?.count, friends: fc?.incoming };
@@ -72,7 +70,7 @@ export function BottomNav({ active, onTab, collapsible = true, blurTarget }: {
         {tabs.map((name) => {
           const isMenu = name === 'menu';
           const on = lit === name;
-          const Icon = isMenu || name === 'ai' ? null : ICONS[name];
+          const Icon = isMenu ? null : ICONS[name];
           return (
             <Pressable
               key={name}
@@ -85,9 +83,7 @@ export function BottomNav({ active, onTab, collapsible = true, blurTarget }: {
               accessibilityLabel={LABELS[name]}
             >
               <View style={[styles.pill, on && { backgroundColor: c.primary + '33', borderColor: c.primary + '66' }]}>
-                {name === 'ai' ? (
-                  <AiMark size={30} active={on} />
-                ) : Icon ? (
+                {Icon ? (
                   <Icon size={25} color={iconColor} strokeWidth={on ? 2.5 : 2} />
                 ) : user?.avatarUrl ? (
                   // their photo, the same size as the other icons (a thin ring in the icon colour)

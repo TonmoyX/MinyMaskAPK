@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Heart, MoreHorizontal, Send, VenetianMask, X } from 'lucide-react-native';
+import { Heart, MoreHorizontal, VenetianMask, X } from 'lucide-react-native';
+import { Send } from '@/components/send-icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

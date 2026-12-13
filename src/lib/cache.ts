@@ -1,6 +1,12 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { FeedPage, Post } from './types';
 
+/** Pages of a list joined together, each item once (the first place it appears wins). */
+export function uniqueById<T extends { id: string }>(items: T[]) {
+  const ids = new Set<string>();
+  return items.filter((x) => !ids.has(x.id) && !!ids.add(x.id));
+}
+
 const LIST_KEYS = ['feed', 'profile-posts', 'saved', 'reels', 'community-posts'];
 
 /** Apply a change to one post in every list it may appear in (feeds, profile, saved, reels, detail). */

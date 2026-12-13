@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused, useRouter } from 'expo-router';
-import { Bookmark, Clapperboard, Heart, MessageCircle, Send } from 'lucide-react-native';
+import { Bookmark, Clapperboard, Heart, MessageCircle } from 'lucide-react-native';
+import { Send } from '@/components/send-icon';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View, type LayoutChangeEvent, type ListViewToken } from 'react-native';
 import { GlassScreen, useNavSpace } from '@/components/glass';
@@ -9,7 +10,7 @@ import { AnonAvatar, Avatar, Center, Empty, Spinner } from '@/components/ui';
 import { ReelVideo } from '@/components/reel-video';
 import { ShareSheet } from '@/components/post-card';
 import { del, errorMessage, get, post as apiPost } from '@/lib/api';
-import { patchPost } from '@/lib/cache';
+import { patchPost, uniqueById } from '@/lib/cache';
 import type { FeedPage, Post } from '@/lib/types';
 import { compact } from '@/lib/utils';
 import { handOffVideos } from '@/lib/video-handoff';
@@ -28,7 +29,7 @@ export default function Reels() {
     initialPageParam: '',
     getNextPageParam: (l) => (l.hasMore && l.cursor ? l.cursor : undefined),
   });
-  const reels = (q.data?.pages.flatMap((p) => p.posts) ?? []).filter((p) => !p.community && p.media.some((m) => m.type === 'video'));
+  const reels = uniqueById(q.data?.pages.flatMap((p) => p.posts) ?? []).filter((p) => !p.community && p.media.some((m) => m.type === 'video'));
   const [onViewable] = useState(() => ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     if (viewableItems[0]?.index != null) setActive(viewableItems[0].index);
   });

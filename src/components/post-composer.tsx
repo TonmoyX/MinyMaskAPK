@@ -37,7 +37,11 @@ type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: n
  * Facebook-style composer (FrontDS PostComposer): a one-line bar that opens a "Create post" modal.
  * The identity/anonymous choice lives inside the modal under your name; the draft survives closing it.
  */
-export function PostComposer({ defaultMode = 'identity', community, onPosted }: { defaultMode?: Visibility; community?: Community; onPosted?: (p: Post) => void }) {
+export function PostComposer({ defaultMode = 'identity', community, onPosted, bar = true, open: openProp, onOpenChange }: {
+  defaultMode?: Visibility; community?: Community; onPosted?: (p: Post) => void;
+  /** false = no one-line bar; the modal is opened from elsewhere with `open` (the feed's "+" circle). */
+  bar?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
+}) {
   const { c, isDark } = useTheme();
   const { user } = useAuth();
   const { features, limits } = useSettings();
@@ -48,7 +52,9 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted }: 
   const textRef = useRef<ComponentRef<typeof TextInput>>(null);
   const modeRef = useRef<ComponentRef<typeof Pressable>>(null);
   const policyRef = useRef<ComponentRef<typeof Pressable>>(null);
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const setOpen = (o: boolean) => { setInnerOpen(o); onOpenChange?.(o); };
   const [content, setContent] = useState('');
   const [mode, setMode] = useState<Visibility>(defaultMode);
   const [sharePolicy, setSharePolicy] = useState<SharePolicy>('everyone');
@@ -166,7 +172,7 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted }: 
   return (
     <>
       {/* ── One-line bar ── */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 12 }}>
+      {bar && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 12 }}>
         <Pressable onPress={() => router.push(`/profile/${user.username}`)} accessibilityLabel="Your profile">
           <Avatar uri={user.avatarUrl} name={user.displayName} size={40} />
         </Pressable>
@@ -180,7 +186,7 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted }: 
             <ImagePlus size={24} color={c.anon} />
           </Pressable>
         )}
-      </View>
+      </View>}
 
       {/* ── Create post modal ── */}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} onShow={() => { setTimeout(() => textRef.current?.focus(), 50); }} statusBarTranslucent>

@@ -23,7 +23,6 @@ type Panel = 'main' | 'settings' | 'help' | 'display';
 /** Tabs that can be taken out of the bottom bar — as menu rows when they are. */
 const TAB_ROWS: Record<HideableTab, { icon: typeof Bell; label: string; hint: string; href: Href }> = {
   reels: { icon: Clapperboard, label: 'Reels', hint: 'Short videos', href: '/reels' },
-  ai: { icon: Sparkles, label: 'DualSphere AI', hint: 'Chat, write, translate', href: '/ai' },
   friends: { icon: Users, label: 'Friends', hint: 'Requests and suggestions', href: '/friends' },
   communities: { icon: UsersRound, label: 'Communities', hint: 'Discover and your communities', href: '/communities' },
   notifications: { icon: Bell, label: 'Notifications', hint: 'Likes, comments, requests', href: '/notifications' },
@@ -69,8 +68,7 @@ export function AccountMenuPage() {
   const [reporting, setReporting] = useState(false);
   const toast = useToast();
   const [holding, setHolding] = useState<HideableTab | null>(null); // press-and-hold on a moved tab → "Move back to tab bar"
-  const aiOn = !!useSettings().ai?.enabled;
-  const hiddenTabs = useHiddenTabs().filter((t) => t !== 'ai' || aiOn); // AI only while the server has it on
+  const hiddenTabs = useHiddenTabs();
   // Same queries as the bottom bar (shared cache) — a tab that moved in here keeps its count
   const { data: unread } = useQuery({ queryKey: ['notifications', 'unread'], queryFn: () => get<{ count: number }>('/notifications/unread-count'), enabled: !!user && hiddenTabs.includes('notifications'), refetchInterval: 60_000 });
   const { data: fc } = useQuery({ queryKey: ['friends', 'counts'], queryFn: () => get<{ incoming: number }>('/friends/counts'), enabled: !!user && hiddenTabs.includes('friends'), refetchInterval: 120_000 });
@@ -194,7 +192,7 @@ export function AccountMenuPage() {
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 15, fontWeight: '700', color: c.foreground }}>Tab bar</Text>
                     <Text style={{ fontSize: 12, color: c.mutedFg, marginBottom: 4 }}>Choose which tabs show at the bottom. A tab you turn off moves into this menu, above Saved. Home and your profile always stay.</Text>
-                    {HIDEABLE_TABS.filter((t) => t !== 'ai' || aiOn).map((t) => {
+                    {HIDEABLE_TABS.map((t) => {
                       const r = TAB_ROWS[t];
                       const Icon = r.icon;
                       const on = !hiddenTabs.includes(t);

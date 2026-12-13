@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Copy, Megaphone, MoreHorizontal, Pencil, Plus, Send, Sparkles, Trash2, Wallet } from 'lucide-react-native';
+import { Copy, Megaphone, MoreHorizontal, Pencil, Plus, Sparkles, Trash2, Wallet } from 'lucide-react-native';
+import { Send } from '@/components/send-icon';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import {

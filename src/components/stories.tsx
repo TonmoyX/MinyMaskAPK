@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ChevronUp, Eye, Plus, Send, X } from 'lucide-react-native';
+import { ChevronUp, CirclePlus, Eye, Plus, SquarePen, X } from 'lucide-react-native';
+import { Send } from '@/components/send-icon';
 import { useEffect, useState } from 'react';
 import { Animated, Dimensions, Easing, KeyboardAvoidingView, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +17,7 @@ import { timeAgo } from '@/lib/utils';
 import { useAuth } from '@/providers/auth';
 import { useToast } from '@/providers/toast';
 import { AnimatedEmoji } from './animated-emoji';
-import { Avatar, Spinner } from './ui';
+import { Avatar, Sheet, SheetItem, Spinner } from './ui';
 import { FeedVideo } from './video';
 import { useKeyboardVisible } from '@/hooks/use-keyboard';
 
@@ -29,14 +30,19 @@ export function bgColors(bg: string | null | undefined): [string, string, ...str
 }
 
 const W = Dimensions.get('window').width;
-const CARD_W = 108;
+const ITEM_W = 76;
+const RING_D = 66;
 
-export function StoriesBar() {
+/** Row of circles at the top of the feed (same as FrontDS): "+" (new post or story), then everyone with a live story. */
+export function StoriesBar({ onCreatePost }: { onCreatePost: () => void }) {
   const { c } = useTheme();
   const { user } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
   const [viewing, setViewing] = useState<number | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  // The sheet closes first: the composer and the photo picker can't open over a sheet that's still on screen
+  const pick = (then: () => void) => { setChoosing(false); setTimeout(then, 300); };
   const { data: groups = [] } = useQuery({
     queryKey: ['stories'],
     queryFn: async () => (await get<{ groups: StoryGroup[] }>('/stories/feed')).groups,
@@ -59,38 +65,35 @@ export function StoriesBar() {
 
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
-        <Pressable onPress={() => add.mutate()} style={{ width: CARD_W, height: 180, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.border }}>
-          {user.avatarUrl ? <Image source={{ uri: user.avatarUrl }} style={{ width: '100%', height: 124 }} contentFit="cover" /> : (
-            <LinearGradient colors={[c.identity + '55', c.anon + '33']} style={{ height: 124, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 34, fontWeight: '800', color: c.identity }}>{user.displayName[0]}</Text>
-            </LinearGradient>
-          )}
-          <View style={{ position: 'absolute', top: 108, alignSelf: 'center', width: 32, height: 32, borderRadius: 16, backgroundColor: c.primary, borderWidth: 3, borderColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-            {add.isPending ? <Spinner /> : <Plus size={18} color="#fff" strokeWidth={3} />}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 4, paddingHorizontal: 8, paddingVertical: 4 }}>
+        {/* "+" → a post or a story */}
+        <Pressable onPress={() => setChoosing(true)} disabled={add.isPending} accessibilityRole="button" accessibilityLabel="Create a post or story" style={({ pressed }) => ({ width: ITEM_W, alignItems: 'center', gap: 5, opacity: pressed ? 0.75 : 1 })}>
+          <View style={{ width: RING_D, height: RING_D, borderRadius: RING_D / 2, borderWidth: 1, borderColor: c.primary + '4d', backgroundColor: c.primary + '1c', alignItems: 'center', justifyContent: 'center' }}>
+            {add.isPending ? <Spinner /> : <Plus size={28} color={c.primary} strokeWidth={2.5} />}
           </View>
-          <Text style={{ color: c.foreground, fontSize: 12, fontWeight: '600', textAlign: 'center', marginTop: 22 }}>Create story</Text>
+          <Text numberOfLines={1} style={{ color: c.foreground, fontSize: 12, fontWeight: '500' }}>{add.isPending ? 'Sharing…' : 'Create'}</Text>
         </Pressable>
-        {ordered.map((g, i) => {
-          const latest = g.stories[g.stories.length - 1];
-          return (
-            <Pressable key={g.author.id} onPress={() => setViewing(i)} style={{ width: CARD_W, height: 180, borderRadius: 14, overflow: 'hidden', backgroundColor: '#111' }}>
-              {latest.kind === 'text' ? (
-                <LinearGradient colors={bgColors(latest.background)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 8 }}>
-                  <Text numberOfLines={5} style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>{latest.text}</Text>
-                </LinearGradient>
+        {/* Only people with a live story (your own first if you have one) */}
+        {ordered.map((g, i) => (
+          <Pressable key={g.author.id} onPress={() => setViewing(i)} accessibilityRole="button" accessibilityLabel={g.isMe ? 'View your story' : `View ${g.author.displayName}'s story`} style={({ pressed }) => ({ width: ITEM_W, alignItems: 'center', gap: 5, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <View style={{ width: RING_D, height: RING_D }}>
+              {g.hasUnseen ? (
+                <LinearGradient colors={[c.primary, '#d946ef', c.anon]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', inset: 0, borderRadius: RING_D / 2 }} />
               ) : (
-                <Image source={{ uri: (latest.kind === 'video' && latest.posterUrl) || (latest.mediaUrl ?? undefined) }} style={{ flex: 1 }} contentFit="cover" />
+                <View style={{ position: 'absolute', inset: 0, borderRadius: RING_D / 2, backgroundColor: c.mutedFg + '59' }} />
               )}
-              <LinearGradient colors={['rgba(0,0,0,0.35)', 'transparent', 'rgba(0,0,0,0.6)']} style={{ position: 'absolute', inset: 0 }} />
-              <View style={{ position: 'absolute', top: 8, left: 8, borderRadius: 20, borderWidth: 3, borderColor: g.hasUnseen ? c.primary : 'rgba(255,255,255,0.5)' }}>
-                <Avatar uri={g.author.avatarUrl} name={g.author.displayName} size={32} />
+              <View style={{ position: 'absolute', top: 3, left: 3, borderRadius: RING_D / 2, borderWidth: 2.5, borderColor: c.background, backgroundColor: c.background, overflow: 'hidden' }}>
+                <Avatar uri={g.author.avatarUrl} name={g.author.displayName} size={RING_D - 11} />
               </View>
-              <Text numberOfLines={2} style={{ position: 'absolute', bottom: 8, left: 8, right: 8, color: '#fff', fontWeight: '700', fontSize: 12 }}>{g.isMe ? 'Your story' : g.author.displayName}</Text>
-            </Pressable>
-          );
-        })}
+            </View>
+            <Text numberOfLines={1} style={{ maxWidth: ITEM_W - 2, color: c.mutedFg, fontSize: 12, textAlign: 'center' }}>{g.isMe ? 'Your story' : g.author.displayName.split(' ')[0]}</Text>
+          </Pressable>
+        ))}
       </ScrollView>
+      <Sheet open={choosing} onClose={() => setChoosing(false)} title="Create">
+        <SheetItem icon={<SquarePen size={22} color={c.identity} />} label="Post" hint="Share it in the feed" onPress={() => pick(onCreatePost)} />
+        <SheetItem icon={<CirclePlus size={22} color={c.anon} />} label="Story" hint="A photo or video that disappears after 24 hours" onPress={() => pick(() => add.mutate())} />
+      </Sheet>
       {viewing !== null && <StoryViewer groups={ordered} start={viewing} onClose={() => setViewing(null)} />}
     </>
   );

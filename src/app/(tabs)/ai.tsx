@@ -271,7 +271,7 @@ export default function AiScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <TopBar />
+      <TopBar active="ai" />
       <GlassScreen>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           {/* header: chats · title · new chat */}

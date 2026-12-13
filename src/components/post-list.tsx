@@ -5,6 +5,7 @@ import { FlatList, RefreshControl, Text, View, type ListViewToken } from 'react-
 import { errorMessage, get, post as apiPost } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useTheme } from '@/lib/theme';
+import { uniqueById } from '@/lib/cache';
 import type { FeedPage, Post } from '@/lib/types';
 import { FeedItem, FeedPlayback, FeedPlaybackProvider } from '@/lib/feed-autoplay';
 import { useAuth } from '@/providers/auth';
@@ -17,6 +18,7 @@ import { Button, Empty, Spinner } from './ui';
 /** A Sponsored slot between posts (home feed only). */
 interface AdRow { id: string; adSlot: number }
 export type FeedRow = Post | AdRow;
+const SEEN_AGAIN_MS = 31 * 60_000;
 const isAd = (r: FeedRow | undefined): r is AdRow => !!r && 'adSlot' in r;
 
 /** Infinite list of posts (feed, profile, saved, community). `path` may already contain a query string. */
@@ -41,8 +43,8 @@ export function PostList({ queryKey, path, header, empty, trackSeen, live, spons
   // Same array between renders unless the data changed — the list doesn't re-check every row on unrelated updates
   const posts = useMemo(() => {
     const pinned = q.data?.pages[0]?.pinned ?? [];
-    const pinnedIds = new Set(pinned.map((x) => x.id));
-    return [...pinned, ...(q.data?.pages.flatMap((p) => p.posts) ?? []).filter((p) => !pinnedIds.has(p.id))];
+    // A ranked feed can be re-ranked between page loads: never show the same post twice
+    return uniqueById([...pinned, ...(q.data?.pages.flatMap((p) => p.posts) ?? [])]);
   }, [q.data]);
 
   const rows = useMemo<FeedRow[]>(() => {
@@ -58,16 +60,18 @@ export function PostList({ queryKey, path, header, empty, trackSeen, live, spons
   const rowsRef = useRef(rows);
   useEffect(() => { rowsRef.current = rows; }, [rows]);
 
-  // Views: posts that were on screen, sent in small batches (the server counts each person once, never the author)
-  const seen = useRef(new Set<string>());
+  // Views: posts that were on screen, sent in small batches (the server counts each person once, never the author).
+  // Your own posts are sent too, so the ranking lets them sink like the rest. Seen again later → sent again: the app
+  // can stay open for days, and the ranking goes by when you last saw a post (it counts once per 30 minutes).
+  const seen = useRef(new Map<string, number>());
   const pending = useRef<string[]>([]);
   const flush = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [onViewable] = useState(() => ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     if (!trackSeen) return;
     for (const v of viewableItems) {
       const p = v.item as FeedRow | undefined;
-      if (!p || isAd(p) || p.isOwner || seen.current.has(p.id)) continue;
-      seen.current.add(p.id);
+      if (!p || isAd(p) || Date.now() - (seen.current.get(p.id) ?? 0) < SEEN_AGAIN_MS) continue;
+      seen.current.set(p.id, Date.now());
       pending.current.push(p.id);
     }
     if (pending.current.length && !flush.current) {

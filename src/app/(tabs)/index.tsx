@@ -22,6 +22,7 @@ import { useToast } from '@/providers/toast';
 export default function Home() {
   const { c } = useTheme();
   const [mode, setMode] = useState<FeedMode>('all');
+  const [composing, setComposing] = useState(false); // "+" → Post
   const router = useRouter();
   const chrome = useChrome();
   const { show } = chrome;
@@ -53,8 +54,8 @@ export default function Home() {
         </Card>
       ) : (
         <>
-          <View style={{ marginHorizontal: 10 }}><PostComposer defaultMode={mode === 'anonymous' ? 'anonymous' : 'identity'} /></View>
-          <StoriesBar />
+          <StoriesBar onCreatePost={() => setComposing(true)} />
+          <PostComposer bar={false} open={composing} onOpenChange={setComposing} defaultMode={mode === 'anonymous' ? 'anonymous' : 'identity'} />
         </>
       )}
     </View>

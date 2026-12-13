@@ -7,8 +7,9 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import {
   Ban, Briefcase, Camera, Check, ChevronDown, Clapperboard, Flag, GraduationCap, Heart, Image as ImageIcon, Link2, Lock, LockOpen, MapPin, MoreHorizontal, Play, Plus,
-  Search, Send, Settings, ShieldCheck, Trash2, Upload, UserMinus, UserPlus, Users, VenetianMask,
+  Search, Settings, ShieldCheck, Trash2, Upload, UserMinus, UserPlus, Users, VenetianMask,
 } from 'lucide-react-native';
+import { Send } from '@/components/send-icon';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { FloatingNavArea, GlassScreen, NAV_H, navBottom } from '@/components/glass';

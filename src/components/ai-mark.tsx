@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 /**
  * The glossy "AI" circle (same look as the web's navbar button): a colour gradient with a soft white shine on top.
- * Used as the AI tab's icon and in the AI page header.
+ * Used as the AI button in the top bar and in the AI chat history.
  */
 export function AiMark({ size = 28, active }: { size?: number; active?: boolean }) {
   return (

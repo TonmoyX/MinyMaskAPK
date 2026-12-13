@@ -3,8 +3,9 @@ import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import {
   Ban, Bookmark, BookmarkCheck, Check, Eye, EyeOff, Flag, Globe2, Heart, Link2, MessageCircle, MoreHorizontal, Pencil,
-  PenLine, Repeat2, Search, Send, TimerOff, Upload, Zap, Trash2, UserRoundX, Users,
+  PenLine, Repeat2, Search, TimerOff, Upload, Zap, Trash2, UserRoundX, Users,
 } from 'lucide-react-native';
+import { Send } from '@/components/send-icon';
 import { memo, useState } from 'react';
 import { Alert, FlatList, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { del, errorMessage, patch, post as apiPost, SITE_URL, get } from '@/lib/api';
