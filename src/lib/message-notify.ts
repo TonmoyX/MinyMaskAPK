@@ -66,7 +66,7 @@ export async function notifyMessage({ conversationId, message: m }: { conversati
   let title: string;
   let body: string;
   if (!prefs.preview) {
-    title = 'DualSphere';
+    title = 'MinyMask';
     body = count > 1 ? `${count} new messages` : 'New message';
   } else {
     title = info.isGroup ? info.title || 'Group chat' : info.pending ? `${sender} · Message request` : sender;

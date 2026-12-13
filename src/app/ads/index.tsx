@@ -46,7 +46,7 @@ export default function AdsManager() {
   const selected = list.find((b) => b.id === params.b) ?? list[0];
   const verify = useMutation({
     mutationFn: () => post(`/business/${selected!.id}/verification`),
-    onSuccess: () => { toast('Application sent — DualSphere will review your page', 'success'); void qc.invalidateQueries({ queryKey: ['my-businesses'] }); },
+    onSuccess: () => { toast('Application sent — MinyMask will review your page', 'success'); void qc.invalidateQueries({ queryKey: ['my-businesses'] }); },
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   const remove = useMutation({
@@ -118,7 +118,7 @@ export default function AdsManager() {
               <Text style={{ color: c.warning, fontSize: 13, lineHeight: 18 }}>
                 {selected.verification === 'pending'
                   ? "Your page's application is being reviewed. You can create campaigns and add funds now — they start automatically once the page is approved."
-                  : 'To run ads, apply with your business page. After DualSphere approves the page, every funded campaign runs right away — no approval per ad.'}
+                  : 'To run ads, apply with your business page. After MinyMask approves the page, every funded campaign runs right away — no approval per ad.'}
               </Text>
             </View>
           )}
@@ -158,7 +158,7 @@ function CreateBusiness({ open, onClose, onCreated }: { open: boolean; onClose: 
   return (
     <Sheet open={open} onClose={() => !create.isPending && onClose()} title="Create a business page" scroll>
       <View style={{ padding: 16, gap: 10 }}>
-        <Text style={{ color: c.mutedFg, fontSize: 13 }}>Ads always run from a business page and show its name. DualSphere staff verify it before ads go live.</Text>
+        <Text style={{ color: c.mutedFg, fontSize: 13 }}>Ads always run from a business page and show its name. MinyMask staff verify it before ads go live.</Text>
         <View><Label>Business name</Label><Field value={f.name} maxLength={60} onChangeText={(v) => setF((x) => ({ ...x, name: v }))} /></View>
         <View><Label>Link</Label><Field value={f.slug} maxLength={32} placeholder="my-shop" autoCapitalize="none" autoCorrect={false} onChangeText={(v) => setF((x) => ({ ...x, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '') }))} /></View>
         <View><Label>Category</Label><Chips value={f.category} onChange={(v) => setF((x) => ({ ...x, category: v }))} options={CATEGORIES.map((k) => ({ v: k, label: categoryLabel(k) }))} /></View>

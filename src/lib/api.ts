@@ -170,7 +170,7 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
   } catch (e) {
     if (e instanceof TimeoutError) throw new ApiError(0, 'TIMEOUT', 'The connection is slow — please try again');
     if (opts.signal?.aborted) throw e; // cancelled by the caller (e.g. the screen closed), not a network problem
-    throw new ApiError(0, 'NETWORK', "Can't reach DualSphere — check your connection");
+    throw new ApiError(0, 'NETWORK', "Can't reach MinyMask — check your connection");
   }
 
   if (retry && !NO_REFRESH.includes(path) && res.status === 401 && refreshToken) {

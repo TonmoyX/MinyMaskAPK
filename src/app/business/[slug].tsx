@@ -37,7 +37,7 @@ export default function BusinessPage() {
               {!!b.website && b.website.startsWith('https://') && <Button size="sm" variant="secondary" icon={<ExternalLink size={16} color={c.foreground} />} title="Website" onPress={() => void Linking.openURL(b.website!)} />}
               {!!b.role && b.role !== 'analyst' && <Button size="sm" icon={<Megaphone size={16} color="#fff" />} title="Ads Manager" onPress={() => router.push(`/ads?b=${b.id}`)} />}
             </View>
-            <Text style={{ color: c.mutedFg, fontSize: 12 }}>Ads from this business are labelled “Sponsored”. Only business pages approved by DualSphere can run ads.</Text>
+            <Text style={{ color: c.mutedFg, fontSize: 12 }}>Ads from this business are labelled “Sponsored”. Only business pages approved by MinyMask can run ads.</Text>
           </Card>
         </ScrollView>
       )}

@@ -18,7 +18,7 @@ export type TabName = (typeof TAB_NAMES)[number];
 
 /**
  * The tabs in the bar right now — all but Home and "You" can be taken out (Display & accessibility → they move into
- * the menu). DualSphere AI isn't one of them: it opens from the top bar, next to Search.
+ * the menu). MinyMask AI isn't one of them: it opens from the top bar, next to Search.
  */
 export function useVisibleTabs(): readonly TabName[] {
   const hidden = useHiddenTabs() as readonly string[];

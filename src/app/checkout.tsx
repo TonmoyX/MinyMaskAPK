@@ -120,7 +120,7 @@ export default function Checkout() {
             <>
               {icon(ExternalLink, c.primary)}
               <Text style={{ color: c.foreground, fontSize: 19, fontWeight: '800' }}>Finish paying in your browser</Text>
-              <Text style={{ color: c.mutedFg, textAlign: 'center' }}>{formatMoney(p.amountMinor, p.currency)} · come back to DualSphere when you&apos;re done — this page updates by itself.</Text>
+              <Text style={{ color: c.mutedFg, textAlign: 'center' }}>{formatMoney(p.amountMinor, p.currency)} · come back to MinyMask when you&apos;re done — this page updates by itself.</Text>
               <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 12 }}>
                 {canReopenCheckout(paymentId) && <Button title="Open payment page" onPress={() => reopenCheckout(paymentId)} />}
                 <Button variant="secondary" title="I've paid — check now" onPress={() => setTick((t) => t + 1)} />

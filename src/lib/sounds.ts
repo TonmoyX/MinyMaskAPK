@@ -3,7 +3,7 @@ import { Vibration } from 'react-native';
 
 /**
  * In-app sounds (Chat settings → Messages / Calls): the incoming-call ringtone and the new-message chime, with
- * vibration as its own switch. Both sounds are DualSphere's own (synthesized, assets/sounds).
+ * vibration as its own switch. Both sounds are MinyMask's own (synthesized, assets/sounds).
  * While the app is closed the notification channel plays the sound / vibration instead (see push.ts).
  */
 const RINGTONE = require('../../assets/sounds/ringtone.wav') as number;

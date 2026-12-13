@@ -28,7 +28,7 @@ export async function notificationChannel(kind: 'msg' | 'call', sound: boolean, 
   const style = sound && vibrate ? '' : sound ? ' (no vibration)' : vibrate ? ' (vibrate only)' : ' (silent)';
   await Notifications.setNotificationChannelAsync(id, {
     name: (call ? 'Incoming calls' : 'Messages') + style,
-    description: call ? 'Rings when someone calls you on DualSphere' : 'New messages in your chats',
+    description: call ? 'Rings when someone calls you on MinyMask' : 'New messages in your chats',
     importance: call ? AndroidImportance.MAX : AndroidImportance.HIGH,
     lockscreenVisibility: call ? AndroidNotificationVisibility.PUBLIC : AndroidNotificationVisibility.PRIVATE,
     bypassDnd: call,

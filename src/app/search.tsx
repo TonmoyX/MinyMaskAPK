@@ -30,7 +30,7 @@ export default function Search() {
           <Pressable onPress={() => router.back()} hitSlop={10} style={{ padding: 6 }} accessibilityLabel="Back"><ArrowLeft size={24} color={c.foreground} /></Pressable>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: c.muted, borderRadius: 999, paddingHorizontal: 14 }}>
             <SearchIcon size={18} color={c.mutedFg} />
-            <TextInput autoFocus value={q} onChangeText={setQ} placeholder="Search DualSphere" placeholderTextColor={c.mutedFg} returnKeyType="search" autoCapitalize="none" style={{ flex: 1, height: 42, marginLeft: 8, color: c.foreground, fontSize: 16 }} />
+            <TextInput autoFocus value={q} onChangeText={setQ} placeholder="Search MinyMask" placeholderTextColor={c.mutedFg} returnKeyType="search" autoCapitalize="none" style={{ flex: 1, height: 42, marginLeft: 8, color: c.foreground, fontSize: 16 }} />
             {!!q && <Pressable onPress={() => setQ('')} hitSlop={8}><X size={18} color={c.mutedFg} /></Pressable>}
           </View>
         </View>

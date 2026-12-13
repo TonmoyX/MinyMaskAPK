@@ -38,7 +38,7 @@ export function useTopBarSpace() {
 }
 
 /**
- * Phone top bar from the web app: logo (→ Home) · search · DualSphere AI (while the server has it on) · messages. `collapsible`: floats over the page (which
+ * Phone top bar from the web app: logo (→ Home) · search · MinyMask AI (while the server has it on) · messages. `collapsible`: floats over the page (which
  * leaves room with useTopBarSpace) and slides up out of the way on scroll down — moved on the native driver, so the
  * page never re-lays out while scrolling.
  */
@@ -52,7 +52,7 @@ export function TopBar({ active, collapsible, right }: { active?: 'messages' | '
   const row = (
     <View style={styles.row}>
       <View style={{ flex: 1, flexDirection: 'row' }}>
-        {/* Logo + name (web Logo: "Dual" + gradient "Sphere"). Tapping it goes Home, scrolls to the top and refreshes the feed */}
+        {/* Logo + name (web Logo: "Miny" + gradient "Mask"). Tapping it goes Home, scrolls to the top and refreshes the feed */}
         <Pressable onPress={() => { router.navigate('/'); goHomeTop(); }} accessibilityRole="link" accessibilityLabel={`${site.name} home`} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 }}>
           <Image source={require('../../assets/logo.png')} style={{ width: 38, height: 38 }} />
           <BrandName name={site.name} style={{ fontSize: 19, fontWeight: '700' }} />
@@ -60,7 +60,7 @@ export function TopBar({ active, collapsible, right }: { active?: 'messages' | '
       </View>
       <IconBtn onPress={() => router.push('/search')} label="Search" active={active === 'search'}><Search size={24} color={active === 'search' ? c.primary : c.mutedFg} /></IconBtn>
       {!!ai?.enabled && (
-        <IconBtn onPress={() => router.navigate('/ai')} label="DualSphere AI" active={active === 'ai'}><AiMark size={30} active={active === 'ai'} /></IconBtn>
+        <IconBtn onPress={() => router.navigate('/ai')} label="MinyMask AI" active={active === 'ai'}><AiMark size={30} active={active === 'ai'} /></IconBtn>
       )}
       <IconBtn onPress={() => (active === 'messages' ? router.navigate('/messages') : router.push('/messages'))} label="Messages" active={active === 'messages'}>
         <Send size={23} color={active === 'messages' ? c.primary : c.mutedFg} />

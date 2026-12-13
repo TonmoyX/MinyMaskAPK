@@ -280,7 +280,7 @@ export default function AiScreen() {
               <Menu size={22} color={c.foreground} />
             </Pressable>
             <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-              <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '800', color: c.foreground }}>{title ?? 'DualSphere AI'}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '800', color: c.foreground }}>{title ?? 'MinyMask AI'}</Text>
               {cfg && cfg.perDay > 0 && <Text style={{ fontSize: 11, color: c.mutedFg }}>{cfg.remaining} of {cfg.perDay} requests left today</Text>}
             </View>
             <Pressable onPress={reset} disabled={!chatId && !msgs.length} accessibilityLabel="New chat" hitSlop={6} style={({ pressed }) => ({ padding: 9, borderRadius: 999, backgroundColor: pressed ? c.accent : 'transparent', opacity: !chatId && !msgs.length ? 0.4 : 1 })}>
@@ -432,9 +432,9 @@ export default function AiScreen() {
                         onChangeText={(t) => setText(t.slice(0, 4000))}
                         multiline
                         editable={!hearing}
-                        placeholder={hearing ? 'Turning your voice into text…' : 'Message DualSphere AI'}
+                        placeholder={hearing ? 'Turning your voice into text…' : 'Message MinyMask AI'}
                         placeholderTextColor={c.mutedFg}
-                        accessibilityLabel="Message DualSphere AI"
+                        accessibilityLabel="Message MinyMask AI"
                         numberOfLines={Platform.OS === 'web' ? 1 : undefined} // web: a textarea starts 2 rows tall otherwise
                         onContentSizeChange={(e) => setBoxH(Math.min(140, Math.max(LINE, Math.ceil(e.nativeEvent.contentSize.height))))}
                         style={[{ flex: 1, height: text ? boxH : LINE, paddingVertical: 7, paddingHorizontal: maxPics > 0 ? 4 : 8, fontSize: 15, lineHeight: 20, color: c.foreground, textAlignVertical: 'center' }, NO_RING]}
@@ -465,7 +465,7 @@ export default function AiScreen() {
                 </View>
               </View>
             )}
-            {!keyboard && <Text style={{ textAlign: 'center', fontSize: 11, color: c.mutedFg, marginTop: 6 }}>DualSphere AI can make mistakes. Check important info.</Text>}
+            {!keyboard && <Text style={{ textAlign: 'center', fontSize: 11, color: c.mutedFg, marginTop: 6 }}>MinyMask AI can make mistakes. Check important info.</Text>}
           </View>
         </KeyboardAvoidingView>
       </GlassScreen>
@@ -527,7 +527,7 @@ function MaintenanceNotice() {
         <Wrench size={17} color="#d97706" />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: c.foreground }}>DualSphere AI is under maintenance</Text>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: c.foreground }}>MinyMask AI is under maintenance</Text>
         <Text style={{ marginTop: 2, fontSize: 13, lineHeight: 18, color: c.mutedFg }}>We&apos;re making a few improvements. Your chats are safe — please check back in a little while.</Text>
       </View>
     </View>

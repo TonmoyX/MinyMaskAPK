@@ -137,7 +137,7 @@ export default function NewCampaign() {
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
         {step === 0 && (
           <>
-            <Section title="Campaign objective" hint="What do you want people to do? This sets how DualSphere delivers and charges for your ads.">
+            <Section title="Campaign objective" hint="What do you want people to do? This sets how MinyMask delivers and charges for your ads.">
               {OBJECTIVES.map((o) => <Choice key={o.v} on={c.objective === o.v} onPress={() => pickObjective(o.v)} title={o.label} hint={o.desc} icon={<o.Icon size={20} color={t.primary} />} />)}
             </Section>
             <Section title="Campaign details">
@@ -210,7 +210,7 @@ export default function NewCampaign() {
               ))}
               {creatives.length < 5 && <Button size="sm" variant="ghost" icon={<Plus size={16} color={t.foreground} />} title="Add variation (A/B)" onPress={() => { setCreatives((cr) => [...cr, blank()]); setActive(creatives.length); }} />}
             </ScrollView>
-            <Section title={`Ad ${String.fromCharCode(65 + active)}`} hint="DualSphere automatically shows more of the variation that gets more clicks.">
+            <Section title={`Ad ${String.fromCharCode(65 + active)}`} hint="MinyMask automatically shows more of the variation that gets more clicks.">
               <View><Label>Primary text</Label><Field value={cur.body} maxLength={600} multiline placeholder="Tell people what your ad is about" onChangeText={(v) => setCr(active, { body: v })} /></View>
               <View>
                 <Label>Photo or video</Label>

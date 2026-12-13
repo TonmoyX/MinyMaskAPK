@@ -35,7 +35,7 @@ async function authed(path: string, init: RequestInit, retry = true): Promise<Re
     });
   } catch (e) {
     if (init.signal?.aborted) throw e;
-    throw new ApiError(0, 'NETWORK', "Can't reach DualSphere — check your connection");
+    throw new ApiError(0, 'NETWORK', "Can't reach MinyMask — check your connection");
   }
   if (res.status === 401 && retry) {
     await get('/ai/status').catch(() => {});

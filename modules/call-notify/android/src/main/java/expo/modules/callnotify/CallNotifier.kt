@@ -52,7 +52,7 @@ object CallNotifier {
       else -> " (silent)"
     }
     val ch = NotificationChannel(id, "Incoming calls$style", NotificationManager.IMPORTANCE_HIGH).apply {
-      description = "Rings when someone calls you on DualSphere"
+      description = "Rings when someone calls you on MinyMask"
       lockscreenVisibility = Notification.VISIBILITY_PUBLIC
       setShowBadge(false)
       setBypassDnd(true)
@@ -117,11 +117,11 @@ object CallNotifier {
       },
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-    val caller = Person.Builder().setName(name.ifBlank { "DualSphere" }).setImportant(true).build()
+    val caller = Person.Builder().setName(name.ifBlank { "MinyMask" }).setImportant(true).build()
     val builder = NotificationCompat.Builder(ctx, channel)
       .setSmallIcon(smallIcon(ctx))
       .setColor(0xFF7C6CF0.toInt())
-      .setContentTitle(name.ifBlank { "DualSphere" })
+      .setContentTitle(name.ifBlank { "MinyMask" })
       .setContentText(if (kind == "video") "Incoming video call" else "Incoming voice call")
       .setCategory(NotificationCompat.CATEGORY_CALL)
       .setPriority(NotificationCompat.PRIORITY_MAX)

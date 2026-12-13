@@ -111,7 +111,7 @@ export function CheckoutChoice({ c: co }: { c: ReturnType<typeof useCheckout> })
       {co.provider === 'sslcommerz' && (
         <View style={{ gap: 4 }}>
           <Field value={co.phone} onChangeText={co.setPhone} keyboardType="phone-pad" placeholder="Phone number (required by SSLCommerz)" />
-          <Text style={{ color: c.mutedFg, fontSize: 12 }}>Sent to SSLCommerz for this payment only. DualSphere doesn&apos;t store it.</Text>
+          <Text style={{ color: c.mutedFg, fontSize: 12 }}>Sent to SSLCommerz for this payment only. MinyMask doesn&apos;t store it.</Text>
         </View>
       )}
     </View>
@@ -173,7 +173,7 @@ export function TipSheet({ open, onClose, creatorId, creatorName, postId }: { op
   return (
     <Sheet open={open} onClose={() => !co.pay.isPending && onClose()} title={`Tip ${creatorName}`} scroll>
       <SheetBody>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Heart size={18} color={c.pink} /><Hint>Tips go to the creator after a short refund window. DualSphere keeps a small fee.</Hint></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Heart size={18} color={c.pink} /><Hint>Tips go to the creator after a short refund window. MinyMask keeps a small fee.</Hint></View>
         <Chips value={amount} onChange={setAmount} options={['1', '3', '5', '10', '25'].map((v) => ({ v, label: `$${v}` }))} />
         <Field value={amount} onChangeText={setAmount} keyboardType="decimal-pad" accessibilityLabel="Tip amount in dollars" placeholder="Amount ($)" />
         {!valid && !!amount && <Text style={{ color: c.destructive, fontSize: 12 }}>Tips are between $1 and $10,000.</Text>}

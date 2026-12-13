@@ -6,7 +6,7 @@ import { getSocket } from '@/lib/socket';
 import type { PublicSettings } from '@/lib/types';
 
 const DEFAULTS: PublicSettings = {
-  site: { name: 'DualSphere', tagline: '', description: '', logoUrl: null, footerText: '', announcement: { enabled: false, text: '', variant: 'info', link: null } },
+  site: { name: 'MinyMask', tagline: '', description: '', logoUrl: null, footerText: '', announcement: { enabled: false, text: '', variant: 'info', link: null } },
   features: {
     registrationEnabled: true, anonymousPostingEnabled: true, commentsEnabled: true, mediaUploadsEnabled: true, messagingEnabled: true,
     videoUploadsEnabled: true, requireEmailVerification: false, maintenanceMode: false, maintenanceMessage: '',

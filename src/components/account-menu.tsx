@@ -247,7 +247,7 @@ export function ReportProblemSheet({ open, onClose }: { open: boolean; onClose: 
   const [message, setMessage] = useState('');
   const m = useMutation({
     mutationFn: () => post('/feedback', { category, message, pageUrl: `app:${Platform.OS}` }),
-    onSuccess: () => { toast('Thanks! Your report was sent to the DualSphere team.', 'success'); setMessage(''); onClose(); },
+    onSuccess: () => { toast('Thanks! Your report was sent to the MinyMask team.', 'success'); setMessage(''); onClose(); },
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   return (

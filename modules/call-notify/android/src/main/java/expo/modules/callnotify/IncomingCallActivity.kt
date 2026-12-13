@@ -85,7 +85,7 @@ class IncomingCallActivity : Activity() {
     callId = id
     conversationId = i.getStringExtra(CallNotifier.EXTRA_CONVERSATION_ID)
     kind = i.getStringExtra(CallNotifier.EXTRA_KIND) ?: "audio"
-    val name = i.getStringExtra(CallNotifier.EXTRA_NAME)?.ifBlank { null } ?: "DualSphere"
+    val name = i.getStringExtra(CallNotifier.EXTRA_NAME)?.ifBlank { null } ?: "MinyMask"
     current = WeakReference(this)
     setContentView(buildUi(name, i.getStringExtra(CallNotifier.EXTRA_AVATAR)))
     handler.removeCallbacksAndMessages(null)
@@ -147,7 +147,7 @@ class IncomingCallActivity : Activity() {
       gravity = Gravity.CENTER
     }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
     top.addView(TextView(this).apply {
-      text = "DualSphere"
+      text = "MinyMask"
       setTextColor(Color.argb(140, 255, 255, 255))
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
       gravity = Gravity.CENTER

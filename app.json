@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "DualSphere",
+    "name": "MinyMask",
     "slug": "dualsphere",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,9 +15,9 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "DualSphere uses your photos so you can add them to posts, stories and messages.",
-        "NSCameraUsageDescription": "DualSphere uses the camera so you can take photos and videos for posts and calls.",
-        "NSMicrophoneUsageDescription": "DualSphere uses the microphone for voice and video calls.",
+        "NSPhotoLibraryUsageDescription": "MinyMask uses your photos so you can add them to posts, stories and messages.",
+        "NSCameraUsageDescription": "MinyMask uses the camera so you can take photos and videos for posts and calls.",
+        "NSMicrophoneUsageDescription": "MinyMask uses the microphone for voice and video calls.",
         "UIBackgroundModes": [
           "audio",
           "voip"
@@ -29,7 +29,7 @@
       "package": "com.dualsphere.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff",
+        "backgroundColor": "#0b0f18",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -66,9 +66,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "DualSphere uses your photos so you can add them to posts, stories and messages.",
-          "cameraPermission": "DualSphere uses the camera so you can take photos for posts and make video calls.",
-          "microphonePermission": "DualSphere uses the microphone for voice and video calls."
+          "photosPermission": "MinyMask uses your photos so you can add them to posts, stories and messages.",
+          "cameraPermission": "MinyMask uses the camera so you can take photos for posts and make video calls.",
+          "microphonePermission": "MinyMask uses the microphone for voice and video calls."
         }
       ],
       [
@@ -86,14 +86,14 @@
       [
         "@config-plugins/react-native-webrtc",
         {
-          "cameraPermission": "DualSphere uses the camera for video calls and for taking photos.",
-          "microphonePermission": "DualSphere uses the microphone for voice and video calls."
+          "cameraPermission": "MinyMask uses the camera for video calls and for taking photos.",
+          "microphonePermission": "MinyMask uses the microphone for voice and video calls."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "DualSphere uses the microphone for voice messages and calls."
+          "microphonePermission": "MinyMask uses the microphone for voice messages and calls."
         }
       ],
       "expo-asset",

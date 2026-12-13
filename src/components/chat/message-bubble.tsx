@@ -345,7 +345,7 @@ function BubbleText({ text, color, size, meta }: { text: string; color: string; 
 
 const SITE = /^https?:\/\/(?:www\.)?dualsphere(?:-[a-z0-9]+)?\.onrender\.com/i;
 
-/** http(s) links become tappable; DualSphere post/profile/community links open inside the app. */
+/** http(s) links become tappable; MinyMask post/profile/community links open inside the app. */
 function Linkified({ text, color }: { text: string; color: string }) {
   const router = useRouter();
   const parts = text.split(/(https?:\/\/[^\s<]+)/g);
@@ -361,7 +361,7 @@ function Linkified({ text, color }: { text: string; color: string }) {
             onPress={() => (inApp ? router.push(path as never) : void Linking.openURL(part))}
             style={{ color, textDecorationLine: 'underline' }}
           >
-            {inApp ? `dualsphere${path!.length > 34 ? `${path!.slice(0, 33)}…` : path}` : part}
+            {inApp ? `minymask${path!.length > 34 ? `${path!.slice(0, 33)}…` : path}` : part}
           </Text>
         );
       })}

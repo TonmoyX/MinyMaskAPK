@@ -150,7 +150,7 @@ function AboutCard() {
       <Text style={{ color: c.mutedFg, fontWeight: '700', fontSize: 12, marginLeft: 6 }}>ABOUT</Text>
       <Card style={{ overflow: 'hidden' }}>
         <View style={{ padding: 16, gap: 2 }}>
-          <Text style={{ color: c.foreground, fontWeight: '600', fontSize: 15 }}>DualSphere {currentVersionName()}{build ? ` (build ${build})` : ''}</Text>
+          <Text style={{ color: c.foreground, fontWeight: '600', fontSize: 15 }}>MinyMask {currentVersionName()}{build ? ` (build ${build})` : ''}</Text>
           {!!ota && <Text style={{ color: c.mutedFg, fontSize: 12 }}>Updated over the air · {ota}</Text>}
           {!!apk && <Text style={{ color: c.primary, fontSize: 13, marginTop: 4 }}>Version {apk.latestVersionName || `build ${apk.latestVersionCode}`} is available</Text>}
         </View>

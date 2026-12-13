@@ -198,7 +198,7 @@ export async function uploadVerificationDoc(asset: ImagePickerAsset): Promise<st
       ? await fetch(url, { method: 'POST', headers, body: await (await fetch(asset.uri)).blob() })
       : await expoFetch(url, { method: 'POST', headers, body: new File(asset.uri) });
   } catch {
-    throw new ApiError(0, 'NETWORK', "Can't reach DualSphere — check your connection");
+    throw new ApiError(0, 'NETWORK', "Can't reach MinyMask — check your connection");
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data?.error?.code ?? 'HTTP_ERROR', data?.error?.message ?? `Upload failed (${res.status})`);

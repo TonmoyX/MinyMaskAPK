@@ -30,7 +30,7 @@ function Video({ stream, mirror, fit = 'cover', style }: VideoProps & { style?: 
 
 export const rtc: RtcApi = {
   available: !!webrtc,
-  unavailableReason: 'Calls work in the installed DualSphere app (APK / App Store build), not in Expo Go.',
+  unavailableReason: 'Calls work in the installed MinyMask app (APK / App Store build), not in Expo Go.',
   PeerConnection: (webrtc?.RTCPeerConnection ?? null) as unknown as RtcApi['PeerConnection'],
   MediaStream: (webrtc?.MediaStream ?? null) as unknown as RtcApi['MediaStream'],
   getUserMedia: (c) => webrtc!.mediaDevices.getUserMedia(c as never) as unknown as Promise<MediaStream>,

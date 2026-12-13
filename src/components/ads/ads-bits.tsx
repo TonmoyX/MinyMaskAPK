@@ -66,7 +66,7 @@ const BADGES = {
   partner: { Icon: Handshake, color: '#8b5cf6', label: 'Partner' },
   trusted: { Icon: ShieldCheck, color: '#10b981', label: 'Trusted' },
 };
-/** Badge set by DualSphere staff on a business page. */
+/** Badge set by MinyMask staff on a business page. */
 export function PageBadgeIcon({ badge, withLabel = false, size = 16 }: { badge?: PageBadge | null; withLabel?: boolean; size?: number }) {
   if (!badge || badge === 'none') return null;
   const m = BADGES[badge];

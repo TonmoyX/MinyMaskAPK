@@ -105,7 +105,7 @@ export default function CreatorStudio() {
               {point(Check, 'Tips on your posts and profile')}
               {point(Check, 'Paid and members-only posts')}
               {point(ShieldCheck, 'Payouts by bank transfer (US dollars) after an identity check')}
-              <Text style={[muted, { fontSize: 12 }]}>Only posts with your name can earn — anonymous posts are never paid or tipped. DualSphere keeps a small platform fee; earnings unlock after a short refund window.</Text>
+              <Text style={[muted, { fontSize: 12 }]}>Only posts with your name can earn — anonymous posts are never paid or tipped. MinyMask keeps a small platform fee; earnings unlock after a short refund window.</Text>
               <Field value={tagline} onChangeText={setTagline} maxLength={140} placeholder="One line about what you make (optional)" />
               <Button icon={<Sparkles size={18} color="#fff" />} title="Turn on creator tools" loading={become.isPending} onPress={() => become.mutate()} />
             </Section>

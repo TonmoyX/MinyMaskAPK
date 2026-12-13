@@ -42,7 +42,7 @@ export function ForcedUpdateScreen({ update }: { update: NonNullable<ReturnType<
         </View>
         <Text style={{ color: c.foreground, fontSize: 22, fontWeight: '800', textAlign: 'center' }}>Update required</Text>
         <Text style={{ color: c.mutedFg, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
-          A new version of DualSphere{update.latestVersionName ? ` (${update.latestVersionName})` : ''} is needed to keep using the app.
+          A new version of MinyMask{update.latestVersionName ? ` (${update.latestVersionName})` : ''} is needed to keep using the app.
         </Text>
         {!!update.releaseNotes && (
           <ScrollView style={{ maxHeight: 180, backgroundColor: c.muted, borderRadius: 12 }} contentContainerStyle={{ padding: 12 }}>
@@ -107,7 +107,7 @@ export function UpdatePrompt() {
               {showApk ? `New version${apk!.latestVersionName ? ` ${apk!.latestVersionName}` : ''} available` : 'Update ready'}
             </Text>
             <Text numberOfLines={showApk ? 3 : 2} style={{ color: c.mutedFg, fontSize: 13, marginTop: 1 }}>
-              {showApk ? apk!.releaseNotes || `You have ${currentVersionName() || 'an older version'}. Update to get the latest features and fixes.` : 'Restart DualSphere to use the latest version.'}
+              {showApk ? apk!.releaseNotes || `You have ${currentVersionName() || 'an older version'}. Update to get the latest features and fixes.` : 'Restart MinyMask to use the latest version.'}
             </Text>
           </View>
           {st.apk === null && (

@@ -51,7 +51,7 @@ export async function installApk(url: string, versionCode: number) {
   if (Platform.OS !== 'android' || typeof state.apk === 'number') return;
   setState({ apk: 0, apkError: null });
   try {
-    const target = `${FileSystem.cacheDirectory}DualSphere-${versionCode}.apk`;
+    const target = `${FileSystem.cacheDirectory}MinyMask-${versionCode}.apk`;
     const info = await FileSystem.getInfoAsync(target);
     let uri = target;
     if (!info.exists || (info.size ?? 0) < 1_000_000) {

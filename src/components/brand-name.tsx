@@ -7,11 +7,11 @@ import { useTheme } from '@/lib/theme';
 // The package's class typings predate React 19's JSX types
 const MaskedView = RNMaskedView as unknown as ComponentType<{ maskElement: ReactElement; children: ReactNode }>;
 
-/** Same as the web logo: "Dual" in the text colour + "Sphere" in an amber → orange → rose gradient. */
+/** Same as the web logo: "Miny" in the text colour + "Mask" in an amber → orange → rose gradient. */
 export const BRAND_GRADIENT = ['#fbbf24', '#f97316', '#f43f5e'] as const;
 
 export function splitBrand(name: string) {
-  const m = /^(.+?)([A-Z][a-z]+)$/.exec(name); // "DualSphere" → "Dual" + "Sphere"
+  const m = /^(.+?)([A-Z][a-z]+)$/.exec(name); // "MinyMask" → "Miny" + "Mask"
   return m ? [m[1]!, m[2]!] as const : null;
 }
 

@@ -77,7 +77,7 @@ export function SponsoredCard({ slot }: { slot: number }) {
     try {
       await post('/ads/report', { token: ad.token, reason, ...(details.trim() ? { details: details.trim() } : {}) });
       setReportOpen(false);
-      setHidden("Thanks — DualSphere will review this ad. It's hidden for you.");
+      setHidden("Thanks — MinyMask will review this ad. It's hidden for you.");
     } catch (e) { toast(errorMessage(e), 'error'); } finally { setBusy(false); }
   };
   const toBusiness = () => router.push(`/business/${ad.business.slug}`);
@@ -131,7 +131,7 @@ export function SponsoredCard({ slot }: { slot: number }) {
       </Sheet>
       <Sheet open={reportOpen} onClose={() => !busy && setReportOpen(false)} title="Report ad" scroll>
         <View style={{ padding: 16, gap: 10 }}>
-          <Text style={{ color: c.mutedFg, fontSize: 13 }}>DualSphere reviews reported ads. The advertiser won&apos;t know who reported it.</Text>
+          <Text style={{ color: c.mutedFg, fontSize: 13 }}>MinyMask reviews reported ads. The advertiser won&apos;t know who reported it.</Text>
           <Chips value={reason} onChange={setReason} options={REPORT_REASONS} />
           <Field value={details} onChangeText={setDetails} maxLength={500} multiline placeholder="Anything else? (optional)" />
           <Button variant="destructive" title="Report" loading={busy} onPress={() => void report()} />

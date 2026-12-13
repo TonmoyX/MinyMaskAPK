@@ -307,7 +307,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const startShare = async () => {
     const conn = pc.current;
     if (!conn || screenTrack.current || phaseRef.current !== 'active') return;
-    if (!rtc.canShareScreen) return toast('Screen sharing needs the latest DualSphere app', 'info');
+    if (!rtc.canShareScreen) return toast('Screen sharing needs the latest MinyMask app', 'info');
     let display: MediaStream;
     try {
       display = await rtc.getDisplayMedia();

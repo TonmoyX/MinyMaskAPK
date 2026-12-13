@@ -38,7 +38,7 @@ const ringing = new Map<string, { title: string; kind: 'audio' | 'video'; notifi
 
 async function onIncoming(p: IncomingCall) {
   if (AppState.currentState === 'active' || ringing.has(p.callId)) return; // on screen: the in-app banner rings
-  const title = p.from?.displayName || 'DualSphere';
+  const title = p.from?.displayName || 'MinyMask';
   const { callSound, callVibrate } = getChatPrefs(); // Chat settings → Calls
   if (CallNotify) {
     try {
@@ -172,8 +172,8 @@ export async function startCallService(userId?: string) {
   try {
     await registerForPush(); // creates the call channel + asks for notification permission (needed for the ring)
     await BackgroundService.start(task, {
-      taskName: 'DualSphereCalls',
-      taskTitle: 'DualSphere',
+      taskName: 'MinyMaskCalls',
+      taskTitle: 'MinyMask',
       taskDesc: 'Ready for calls and messages',
       taskIcon: { name: 'ic_launcher', type: 'mipmap' },
       color: '#7c6cf0',

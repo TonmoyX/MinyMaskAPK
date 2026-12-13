@@ -178,7 +178,7 @@ export default function CampaignScreen() {
                       </View>
                       <MiniMetrics m={ins?.byCreative[cr.id] ?? EMPTY} />
                       {!!cr.reviewReason && <Text style={muted}>{cr.reviewReason}</Text>}
-                      {cr.status === 'rejected' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><ShieldAlert size={14} color={t.destructive} /><Text style={{ color: t.destructive, fontSize: 12 }}>Taken down by DualSphere staff</Text></View>}
+                      {cr.status === 'rejected' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><ShieldAlert size={14} color={t.destructive} /><Text style={{ color: t.destructive, fontSize: 12 }}>Taken down by MinyMask staff</Text></View>}
                       {cr.claimsToVerify.length > 0 && (
                         <View style={{ gap: 4 }}>
                           <Text style={muted}>Claims: {cr.claimsToVerify.join(', ')}</Text>
