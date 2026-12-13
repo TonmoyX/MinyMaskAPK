@@ -12,8 +12,8 @@ const SecureStore = Platform.OS === 'web'
   : SecureStoreNative;
 
 /** Backend origin. Set EXPO_PUBLIC_API_URL in .env (dev) or eas.json (store builds). */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://backend-dualsphere-2.onrender.com').replace(/\/$/, '');
-export const SITE_URL = 'https://dualsphere.onrender.com';
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://backend-minymask.onrender.com').replace(/\/$/, '');
+export const SITE_URL = 'https://minymask.onrender.com';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {

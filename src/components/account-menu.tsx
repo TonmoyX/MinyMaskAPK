@@ -17,7 +17,7 @@ import { GlassScreen, useNavSpace } from './glass';
 import { TopBar } from './top-bar';
 import { Avatar, Button, CountBadge, Sheet, SheetItem, Toggle } from './ui';
 
-const ADMIN_URL = 'https://admin-dualsphere.onrender.com';
+const ADMIN_URL = 'https://admin-minymask.onrender.com';
 type Panel = 'main' | 'settings' | 'help' | 'display';
 
 /** Tabs that can be taken out of the bottom bar — as menu rows when they are. */

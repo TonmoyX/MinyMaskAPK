@@ -15,7 +15,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://backend-dualsphere-2.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://backend-minymask.onrender.com"
       },
       "channel": "preview",
       "autoIncrement": true
@@ -26,7 +26,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://backend-dualsphere-2.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://backend-minymask.onrender.com"
       },
       "channel": "production"
     }

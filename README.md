@@ -1,7 +1,7 @@
 # MinyMask — Android & iOS app (DSAPK)
 
 This is the React Native (Expo SDK 58 + Expo Router) app for MinyMask. It uses the same backend as the website
-(`https://backend-dualsphere-2.onrender.com`), and its screens follow the website's phone layout.
+(`https://backend-minymask.onrender.com`), and its screens follow the website's phone layout.
 
 ## Run it on your phone (development)
 
@@ -38,8 +38,8 @@ Checks: `npx tsc --noEmit` · `npx expo lint` · `npx expo-doctor`
    use `npx eas-cli@latest submit -p android` after you add a Google service-account key.
 4. Fill in the store listing:
    - App icon 512×512 (`assets/icon.png` resized), feature graphic 1024×500, and at least 2 phone screenshots.
-   - **Privacy policy URL:** https://dualsphere.onrender.com/privacy
-   - **Delete account URL:** https://dualsphere.onrender.com/settings?tab=security. Accounts can also be deleted
+   - **Privacy policy URL:** https://minymask.onrender.com/privacy
+   - **Delete account URL:** https://minymask.onrender.com/settings?tab=security. Accounts can also be deleted
      in the app under Menu → Settings & privacy → Delete account.
    - **Data safety:** declare that the app collects:
      - email, name, date of birth and gender (account)

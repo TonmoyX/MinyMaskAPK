@@ -343,7 +343,7 @@ function BubbleText({ text, color, size, meta }: { text: string; color: string; 
   );
 }
 
-const SITE = /^https?:\/\/(?:www\.)?dualsphere(?:-[a-z0-9]+)?\.onrender\.com/i;
+const SITE = /^https?:\/\/(?:www\.)?(?:minymask|dualsphere)(?:-[a-z0-9]+)?\.onrender\.com/i;
 
 /** http(s) links become tappable; MinyMask post/profile/community links open inside the app. */
 function Linkified({ text, color }: { text: string; color: string }) {
