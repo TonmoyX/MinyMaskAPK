@@ -2,7 +2,7 @@ import { Text, type TextStyle } from 'react-native';
 import { useTheme } from '@/lib/theme';
 
 /** Web: CSS gradient text (MaskedView doesn't mask on web). Same colours as the native version and the web logo. */
-export const BRAND_GRADIENT = ['#fbbf24', '#f97316', '#f43f5e'] as const;
+export const BRAND_GRADIENT = ['#a855f7', '#6366f1', '#06b6d4'] as const;
 
 export function splitBrand(name: string) {
   const m = /^(.+?)([A-Z][a-z]+)$/.exec(name);

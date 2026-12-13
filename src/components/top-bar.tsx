@@ -55,7 +55,7 @@ export function TopBar({ active, collapsible, right }: { active?: 'messages' | '
         {/* Logo + name (web Logo: "Miny" + gradient "Mask"). Tapping it goes Home, scrolls to the top and refreshes the feed */}
         <Pressable onPress={() => { router.navigate('/'); goHomeTop(); }} accessibilityRole="link" accessibilityLabel={`${site.name} home`} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 }}>
           <Image source={require('../../assets/logo.png')} style={{ width: 38, height: 38 }} />
-          <BrandName name={site.name} style={{ fontSize: 19, fontWeight: '700' }} />
+          <BrandName name={site.name} style={{ fontSize: 19, fontWeight: '800' }} />
         </Pressable>
       </View>
       <IconBtn onPress={() => router.push('/search')} label="Search" active={active === 'search'}><Search size={24} color={active === 'search' ? c.primary : c.mutedFg} /></IconBtn>
