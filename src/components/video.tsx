@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { feedSoundOn, setFeedSound, useFeedAutoplay } from '@/lib/feed-autoplay';
 import { isSlowNetwork, useNetwork } from '@/lib/network';
 import { notePlaying, takeVideo } from '@/lib/video-handoff';
-import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Dimensions, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 const setMuted = (p: VideoPlayer, m: boolean) => { p.muted = m; };
 /** Video sizes seen so far: a video whose player was let go keeps its box shape (no jump when it comes back). */
@@ -184,9 +184,13 @@ function useWebVideoSize(uri: string | null) {
   return size;
 }
 
-/** Height for media shown at `width`: its own aspect ratio, between 2:1 (wide) and 4:5 (tall) like the Facebook feed. 16:9 until known. */
+/**
+ * Height for media shown at `width`: its own aspect ratio, between 2:1 (wide) and 4:5 (tall) like the Facebook feed, and
+ * at most 55% of the screen so the whole post fits on short phones too. 16:9 until known.
+ */
 export function mediaBox(width: number, size: { width: number; height: number } | null | undefined) {
   const ratio = size && size.width > 0 && size.height > 0 ? size.height / size.width : 9 / 16;
-  const clampedRatio = Math.min(1.25, Math.max(0.5, ratio));
+  const tallest = Math.min(1.25, (Dimensions.get('window').height * 0.55) / width);
+  const clampedRatio = Math.min(tallest, Math.max(0.5, ratio));
   return { height: Math.round(width * clampedRatio), clamped: clampedRatio !== ratio };
 }
