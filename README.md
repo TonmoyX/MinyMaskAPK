@@ -33,7 +33,7 @@ Checks: `npx tsc --noEmit` · `npx expo lint` · `npx expo-doctor`
 ## Publish on Google Play
 
 1. Open a Google Play Console developer account ($25 one-time): https://play.google.com/console
-2. Create the app: name **MinyMask**, package **com.dualsphere.app**.
+2. Create the app: name **MinyMask**, package **com.minymask.app**.
 3. Upload the `.aab` from `npm run build:aab` to **Testing → Internal testing**, then to Production. You can also
    use `npx eas-cli@latest submit -p android` after you add a Google service-account key.
 4. Fill in the store listing:

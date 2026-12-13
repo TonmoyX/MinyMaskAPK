@@ -13,7 +13,7 @@ import { useToast } from '@/providers/toast';
 /**
  * Payments from the app (same flow as FrontDS components/money/pay.tsx): the server prices everything, the app shows
  * its checkout screen and opens the provider's page in the phone's browser. The provider sends the buyer back to
- * `dualsphere://checkout` (the web result page does that for checkouts started with client: 'app'); the checkout
+ * `minymask://checkout` (the web result page does that for checkouts started with client: 'app'); the checkout
  * screen also re-checks whenever the app comes back to the front, so returning by hand works too. Test payments
  * (local development only) are confirmed in the app itself. No native browser module is used, so this ships by OTA.
  */

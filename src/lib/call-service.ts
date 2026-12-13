@@ -135,7 +135,7 @@ async function askBatteryExemption() {
   try {
     if (await SecureStore.getItemAsync(BATTERY_ASKED_KEY)) return;
     await SecureStore.setItemAsync(BATTERY_ASKED_KEY, '1');
-    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, { data: 'package:com.dualsphere.app' });
+    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, { data: 'package:com.minymask.app' });
   } catch {
     // some phones don't offer this screen
   }
@@ -177,7 +177,7 @@ export async function startCallService(userId?: string) {
       taskDesc: 'Ready for calls and messages',
       taskIcon: { name: 'ic_launcher', type: 'mipmap' },
       color: '#7c6cf0',
-      linkingURI: 'dualsphere://',
+      linkingURI: 'minymask://',
       foregroundServiceType: ['specialUse'],
     });
     await askBatteryExemption();

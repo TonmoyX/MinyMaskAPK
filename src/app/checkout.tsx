@@ -12,7 +12,7 @@ import { useTheme } from '@/lib/theme';
 
 /**
  * Checkout screen. Opened (wait=1) while the buyer pays in the phone's browser, by the provider's return link
- * (dualsphere://checkout?payment=…&outcome=…), or for a local test payment. Confirms with the server — which asks
+ * (minymask://checkout?payment=…&outcome=…), or for a local test payment. Confirms with the server — which asks
  * Stripe directly — polling briefly while the provider finishes (FrontDS checkout/result), and again every time the
  * app comes back to the front.
  */
