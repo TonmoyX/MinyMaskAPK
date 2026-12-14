@@ -54,7 +54,16 @@ export function reportLatency(ms: number) {
   set({ slow: state.online && (radioSlow || measuredSlow) });
 }
 
-export const isOnline = () => state.online;
-export const isSlowNetwork = () => state.slow;
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const isOnline = () => state.online;
+/** Calls back each time the connection returns after being offline. */
+export function onBackOnline(cb: () => void) {
+  let was = state.online;
+  return subscribe(() => {
+    const back = state.online && !was;
+    was = state.online;
+    if (back) cb();
+  });
+}
+export const isSlowNetwork = () => state.slow;
 export const useNetwork = () => useSyncExternalStore(subscribe, () => state, () => state);

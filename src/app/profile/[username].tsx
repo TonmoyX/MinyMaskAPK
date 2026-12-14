@@ -1,6 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -19,6 +18,7 @@ import { ConfirmSheet } from '@/components/chat/dialogs';
 import { FriendButton } from '@/components/friend-button';
 import { CreatorCard } from '@/components/money/creator-card';
 import { ImageViewer } from '@/components/media-grid';
+import { NetImage } from '@/components/net-image';
 import { ReportSheet } from '@/components/post-card';
 import { PostComposer } from '@/components/post-composer';
 import { PostList } from '@/components/post-list';
@@ -166,7 +166,7 @@ export default function ProfilePage() {
         <View>
           <Pressable disabled={!u.coverUrl || restricted} onPress={() => u.coverUrl && setViewer(u.coverUrl)} accessibilityLabel="View cover photo">
             {u.coverUrl && !restricted ? (
-              <Image source={{ uri: u.coverUrl }} style={{ height: 192, width: '100%' }} contentFit="cover" />
+              <NetImage uri={u.coverUrl} feedback style={{ height: 192, width: '100%' }} contentFit="cover" />
             ) : (
               <LinearGradient colors={[c.identity + '66', c.primary + '33', c.anon + '33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 192 }} />
             )}
@@ -568,7 +568,7 @@ function FriendsTab({ p }: { p: Profile }) {
         {list.map((f) => (
           <View key={f.id} style={{ width: '48.5%', borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, overflow: 'hidden' }}>
             <Pressable onPress={() => router.push(`/profile/${f.username}`)} style={{ aspectRatio: 1, backgroundColor: c.muted }}>
-              {f.avatarUrl ? <Image source={{ uri: f.avatarUrl }} style={{ flex: 1 }} contentFit="cover" /> : (
+              {f.avatarUrl ? <NetImage uri={f.avatarUrl} style={{ flex: 1 }} contentFit="cover" /> : (
                 <LinearGradient colors={[c.identity + '40', c.anon + '33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 36, fontWeight: '700', color: c.identity }}>{f.displayName.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()}</Text>
                 </LinearGradient>
@@ -610,7 +610,7 @@ function PhotosTab({ p }: { p: Profile }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
         {photos.map((ph, i) => (
           <Pressable key={`${ph.postId}-${ph.url}`} onPress={() => setOpen(i)} accessibilityLabel="Open photo" style={{ width: '32.4%', aspectRatio: 1, borderRadius: 6, overflow: 'hidden', backgroundColor: c.muted }}>
-            <Image source={{ uri: ph.url }} style={{ flex: 1 }} contentFit="cover" />
+            <NetImage uri={ph.url} feedback style={{ flex: 1 }} contentFit="cover" />
           </Pressable>
         ))}
       </View>

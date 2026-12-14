@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
 import { X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Dimensions, FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Media } from '@/lib/types';
+import { NetImage } from './net-image';
 import { FeedVideo, mediaBox } from './video';
 
 /** Photo sizes seen so far: scrolling back to a post keeps its box shape straight away (no jump, no re-measure). */
@@ -23,13 +23,13 @@ function SingleImage({ uri, width, known, onPress }: { uri: string; width: numbe
   const height = wide ? Math.max(MIN_WIDE_HEIGHT, Math.round(width * ratio)) : box.height;
   return (
     <Pressable onPress={onPress} style={{ width, height, backgroundColor: '#111' }}>
-      <Image
-        source={{ uri }}
+      {/* No fade (transition) here: the box takes the photo's shape once it loads, which makes Android load it a second
+          time — and when that lands during the fade, expo-image leaves the photo invisible (a black box) */}
+      <NetImage
+        uri={uri}
+        feedback
         style={{ flex: 1 }}
         contentFit={wide || !box.clamped ? 'contain' : 'cover'}
-        cachePolicy="memory-disk"
-        recyclingKey={uri}
-        transition={size ? 0 : 150}
         onLoad={(e) => {
           const next = { width: e.source.width, height: e.source.height };
           imageSizes.set(uri, next);
@@ -60,7 +60,7 @@ export function MediaGrid({ media }: { media: Media[] }) {
         <FeedVideo uri={m.url} sd={m.sd} poster={m.poster} style={{ width: w, height: h }} feedAutoplay={media.find((x) => x.type === 'video') === m} />
       ) : (
         <Pressable onPress={() => setViewer(Math.max(0, images.indexOf(m)))} style={{ flex: 1 }}>
-          <Image source={{ uri: m.md ?? m.url }} style={{ flex: 1 }} contentFit={n === 1 ? 'contain' : 'cover'} cachePolicy="memory-disk" recyclingKey={m.url} transition={150} />
+          <NetImage uri={m.md ?? m.url} feedback style={{ flex: 1 }} contentFit={n === 1 ? 'contain' : 'cover'} />
         </Pressable>
       )}
       {i === 3 && n > 4 && (
@@ -112,7 +112,7 @@ export function ImageViewer({ images, index, onClose }: { images: Media[]; index
           initialScrollIndex={index ?? 0}
           getItemLayout={(_d, i) => ({ length: W, offset: W * i, index: i })}
           keyExtractor={(m, i) => m.url + i}
-          renderItem={({ item }) => <Image source={{ uri: item.url }} placeholder={item.md ? { uri: item.md } : undefined} placeholderContentFit="contain" style={{ width: W, height: H }} contentFit="contain" />}
+          renderItem={({ item }) => <NetImage uri={item.url} feedback placeholder={item.md ? { uri: item.md } : undefined} placeholderContentFit="contain" style={{ width: W, height: H }} contentFit="contain" />}
         />
         <Pressable onPress={onClose} hitSlop={12} style={{ position: 'absolute', top: insets.top + 8, right: 16, padding: 8, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' }}>
           <X size={24} color="#fff" />

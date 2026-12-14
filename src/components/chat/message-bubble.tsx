@@ -1,5 +1,4 @@
 import { format } from 'date-fns';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { AlertCircle, Check, CheckCheck, Clock3, Forward, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Trash2, VenetianMask, Video } from 'lucide-react-native';
 import { memo, useRef, useState } from 'react';
@@ -8,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedEmoji, emojiOnly } from '@/components/animated-emoji';
 import { bgColors } from '@/components/stories';
+import { NetImage } from '@/components/net-image';
 import { AnonAvatar, Avatar } from '@/components/ui';
 import { FeedVideo } from '@/components/video';
 import { TEXT_SIZES, useChatPrefs } from '@/lib/chat-prefs';
@@ -182,7 +182,7 @@ function BubbleInner(p: Props) {
                 <LinearGradient colors={bgColors(m.storyRef.background)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 2 }}>
                   <Text style={{ color: '#fff', fontSize: 6, fontWeight: '700', textAlign: 'center' }}>{m.storyRef.text?.slice(0, 40)}</Text>
                 </LinearGradient>
-              ) : m.storyRef.mediaUrl ? <Image source={{ uri: m.storyRef.mediaUrl }} style={{ flex: 1 }} contentFit="cover" /> : null}
+              ) : m.storyRef.mediaUrl ? <NetImage uri={m.storyRef.mediaUrl} style={{ flex: 1 }} contentFit="cover" /> : null}
             </View>
             <Text style={{ fontSize: 12, color: sub, flexShrink: 1 }}>
               {mine ? (m.storyRef.action === 'reaction' ? 'You reacted to their story' : 'You replied to their story') : m.storyRef.action === 'reaction' ? 'Reacted to your story' : 'Replied to your story'}
@@ -232,7 +232,7 @@ function BubbleInner(p: Props) {
                 <FeedVideo key={md.url} uri={md.url} sd={md.sd} poster={md.poster} style={{ width: m.media.length > 1 ? 121 : 244, height: m.media.length > 1 ? 121 : 300 }} />
               ) : (
                 <Pressable key={md.url + i} onPress={() => p.onOpenMedia(images, images.indexOf(md))} onLongPress={p.onMenu} delayLongPress={350}>
-                  <Image source={{ uri: md.md ?? md.url }} style={{ width: m.media.length > 1 ? 121 : 244, height: m.media.length > 1 ? 121 : 280 }} contentFit="cover" />
+                  <NetImage uri={md.md ?? md.url} feedback style={{ width: m.media.length > 1 ? 121 : 244, height: m.media.length > 1 ? 121 : 280 }} contentFit="cover" />
                 </Pressable>
               ),
             )}

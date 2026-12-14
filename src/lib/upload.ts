@@ -38,7 +38,7 @@ const fileUri = (p: string) => (p.startsWith('file://') || p.startsWith('content
 const MAX_SIDE: Record<Purpose, number> = { post: 2048, message: 2048, story: 2048, ad: 2048, cover: 2048, community: 2048, avatar: 1080, group: 1080, ai: 1600 };
 /** Feed-size copy: what feeds show; the full photo loads only when opened. */
 const MD_SIDE = 1080;
-const WITH_COPIES: Purpose[] = ['post', 'message', 'story'];
+const WITH_COPIES: Purpose[] = ['post', 'message', 'story', 'cover'];
 
 async function saveWebp(uri: string, w: number, h: number, maxSide: number, compress: number) {
   const ctx = ImageManipulator.manipulate(uri);

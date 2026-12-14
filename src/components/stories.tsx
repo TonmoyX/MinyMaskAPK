@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -17,6 +16,7 @@ import { timeAgo } from '@/lib/utils';
 import { useAuth } from '@/providers/auth';
 import { useToast } from '@/providers/toast';
 import { AnimatedEmoji } from './animated-emoji';
+import { NetImage } from './net-image';
 import { Avatar, Sheet, SheetItem, Spinner } from './ui';
 import { FeedVideo } from './video';
 import { useKeyboardVisible } from '@/hooks/use-keyboard';
@@ -190,9 +190,9 @@ export function StoryViewer({ groups, start, onClose }: { groups: StoryGroup[]; 
             </LinearGradient>
           ) : story.kind === 'video' ? (
             <FeedVideo key={story.id} uri={story.mediaUrl!} sd={story.sdUrl} poster={story.posterUrl} autoPlay controls={false} style={{ flex: 1 }} />
-          ) : (
-            <Image source={{ uri: story.mediaUrl ?? undefined }} style={{ flex: 1 }} contentFit="contain" />
-          )}
+          ) : story.mediaUrl ? (
+            <NetImage uri={story.mediaUrl} feedback style={{ flex: 1 }} contentFit="contain" />
+          ) : null}
           <View style={{ position: 'absolute', inset: 0, flexDirection: 'row' }}>
             <Pressable style={{ flex: 1 }} onPress={prev} onLongPress={() => setPaused(true)} onPressOut={() => setPaused(false)} />
             <Pressable style={{ flex: 2 }} onPress={next} onLongPress={() => setPaused(true)} onPressOut={() => setPaused(false)} />
