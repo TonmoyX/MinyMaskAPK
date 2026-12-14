@@ -32,7 +32,9 @@ function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   useEffect(() => () => { tabNav = null; }, []);
   const current = state.routes[state.index];
   const blurTarget = useFrontBlurTarget(); // the tab screen in front (blurred under the glass bar)
-  return <BottomNav blurTarget={blurTarget} active={current?.name as TabName | 'ai'} onTab={(name) => goTo({ state, emitter, navigateToTab }, name)} />;
+  // MinyMask AI is a full-height chat, like a message thread: no bar (leave with back, the logo or the top bar)
+  if (current?.name === 'ai') return null;
+  return <BottomNav blurTarget={blurTarget} active={current?.name as TabName} onTab={(name) => goTo({ state, emitter, navigateToTab }, name)} />;
 }
 
 // A horizontal swipe (clearly more sideways than up/down) that went far enough, or was a quick flick
@@ -88,7 +90,7 @@ export default function TabsLayout() {
           <Tabs.Screen name="communities" />
           <Tabs.Screen name="notifications" />
           <Tabs.Screen name="menu" />
-          {/* no tab in the bar: opened from the top bar (keeps the bar and the chat while you look around) */}
+          {/* no tab in the bar, and no bar on it: opened from the top bar (being a tab keeps the chat while you look around) */}
           <Tabs.Screen name="ai" />
         </Tabs>
       </View>

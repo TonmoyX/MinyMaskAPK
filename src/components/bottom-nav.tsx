@@ -35,8 +35,7 @@ const isHideable = (n: TabName): n is HideableTab => (HIDEABLE_TABS as readonly 
  * A floating, rounded liquid-glass bar over the page (the page scrolls under it; lists leave room via useNavSpace).
  */
 export function BottomNav({ active, onTab, collapsible = true, blurTarget }: {
-  /** 'ai' = the AI page, which has no tab of its own (no tab is lit there) */
-  active?: TabName | 'ai'; onTab: (name: TabName) => void; collapsible?: boolean; blurTarget?: BlurTarget | null;
+  active?: TabName; onTab: (name: TabName) => void; collapsible?: boolean; blurTarget?: BlurTarget | null;
 }) {
   const { c, isDark } = useTheme();
   const { user } = useAuth();
@@ -46,7 +45,7 @@ export function BottomNav({ active, onTab, collapsible = true, blurTarget }: {
   const toast = useToast();
   const [holding, setHolding] = useState<HideableTab | null>(null); // press-and-hold on a tab → "Remove from tab bar"
   // A page whose tab was taken out (opened from the menu) → the "You" tab stays lit (it came from there)
-  const lit: TabName | undefined = active === 'ai' ? undefined : active && !tabs.includes(active) ? 'menu' : active;
+  const lit: TabName | undefined = active && !tabs.includes(active) ? 'menu' : active;
   const { data: unread } = useQuery({ queryKey: ['notifications', 'unread'], queryFn: () => get<{ count: number }>('/notifications/unread-count'), enabled: !!user, refetchInterval: 60_000 });
   const { data: fc } = useQuery({ queryKey: ['friends', 'counts'], queryFn: () => get<{ incoming: number }>('/friends/counts'), enabled: !!user, refetchInterval: 120_000 });
   const badges: Partial<Record<TabName, number>> = { notifications: unread?.count, friends: fc?.incoming };
