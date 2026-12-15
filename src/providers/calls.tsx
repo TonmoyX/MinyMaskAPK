@@ -2,7 +2,7 @@ import { activityTarget, isActivityPush } from '@/lib/activity-notify';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, AppState } from 'react-native';
 import { CallScreen, GroupCallScreen, IncomingBanner } from '@/components/call-screen';
-import { get } from '@/lib/api';
+import { iceServers } from '@/lib/ice';
 import { getChatPrefs } from '@/lib/chat-prefs';
 import { startRingtone } from '@/lib/sounds';
 import { rtc } from '@/lib/rtc';
@@ -48,12 +48,6 @@ function startRing(pattern: 'ring' | 'ringback'): () => void {
   }
   rtc.ringbackStart();
   return () => rtc.ringbackStop();
-}
-
-let iceCache: RTCIceServer[] | null = null;
-async function iceServers() {
-  if (!iceCache) iceCache = (await get<{ iceServers: RTCIceServer[] }>('/calls/config').catch(() => ({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }))).iceServers;
-  return iceCache;
 }
 
 const permissionText = (e: unknown) =>
@@ -191,6 +185,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       updateCall(attempt);
       setPhaseBoth('outgoing');
       startedAt.current = 0;
+      void iceServers();
       rtc.audioStart(kind);
       setSpeakerState(kind === 'video');
       const media = await getMedia(kind);
@@ -366,9 +361,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
   };
 
   const connectTo = async (u: CallUser) => {
-    const existing = peers.current.get(u.id);
+    const config = { iceServers: await iceServers() };
+    const existing = peers.current.get(u.id); // looked up after the wait: two events can ask for the same person at once
     if (existing) return existing;
-    const conn = new rtc.PeerConnection({ iceServers: await iceServers() });
+    const conn = new rtc.PeerConnection(config);
     const stream = new rtc.MediaStream();
     const entry = { pc: conn, stream, pendingIce: [] as RTCIceCandidateInit[] };
     peers.current.set(u.id, entry);
@@ -503,6 +499,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     const onIncoming = (p: { callId: string; conversationId: string; kind: Kind; from: CallUser }) => {
       if (callRef.current || groupRef.current) return;
       startedAt.current = 0;
+      void iceServers();
       updateCall({ callId: p.callId, conversationId: p.conversationId, peer: p.from, kind: p.kind, direction: 'in' });
       setPhaseBoth('incoming');
       // Off screen with the background service on → the phone-style call notification rings (call-service); the app's
