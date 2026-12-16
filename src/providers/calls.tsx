@@ -22,7 +22,7 @@ export interface DirectCall { callId: string | null; conversationId: string; pee
 export interface GroupCallState { callId: string; kind: Kind; participants: CallUser[] }
 export interface Ring { callId: string; conversationId: string; kind: Kind; title: string | null; from: CallUser }
 export interface ActiveGroup { callId: string; conversationId: string; kind: Kind; title: string }
-export interface Tile { user: CallUser; stream: MediaStream; video: boolean; muted: boolean; connected: boolean }
+export interface Tile { user: CallUser; stream: MediaStream; video: boolean; muted: boolean; connected: boolean; screen?: boolean }
 type Signal = { type: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; on?: boolean; muted?: boolean; video?: boolean; screen?: boolean };
 type Ack = { callId?: string; conversationId?: string; kind?: Kind; participants?: CallUser[]; error?: string };
 
@@ -330,6 +330,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       // On the phone this isn't an Error object: the reason is in its name or message
       const { name = '', message = '' } = (e ?? {}) as { name?: string; message?: string };
       if (/notallowed|denied|cancel/i.test(`${name} ${message}`)) toast("Screen sharing wasn't allowed", 'info');
+      else if (name === 'AppOutdated') toast(message, 'info');
       else toast(`Couldn't start screen sharing${message ? ` (${message})` : ''}`, 'error');
       return;
     }
@@ -600,7 +601,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     const onGSignal = async ({ callId, from, data }: { callId: string; from: string; data: Signal }) => {
       const a = groupRef.current;
       if (a?.callId !== callId) return;
-      if (data.type === 'state') { patchTile(from, (t) => ({ ...t, muted: !!data.muted, video: !!data.video || !!data.screen })); return; }
+      if (data.type === 'state') { patchTile(from, (t) => ({ ...t, muted: !!data.muted, video: !!data.video || !!data.screen, screen: !!data.screen })); return; }
       let entry = peers.current.get(from);
       if (!entry && data.type === 'offer') {
         const info = groupCallsRef.current[a.conversationId]?.participants.find((p) => p.id === from);
@@ -817,6 +818,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       {active && (
         <GroupCallScreen
           title={active.title}
+          kind={active.kind}
           connecting={!active.callId}
           elapsed={gLive ? fmt(gElapsed) : Object.keys(tiles).length ? 'Connecting…' : 'Waiting for others to join…'}
           tiles={Object.values(tiles)}

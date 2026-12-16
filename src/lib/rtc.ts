@@ -37,7 +37,7 @@ export const rtc: RtcApi = {
   // Android: needs the app's screen-capture service switch (CallNotify), only in builds that have it
   canShareScreen: !!webrtc && Platform.OS === 'android' && typeof CallNotify?.enableScreenShare === 'function',
   getDisplayMedia: async () => {
-    if (!CallNotify?.enableScreenShare?.()) throw new Error("Screen sharing isn't available in this app version");
+    if (!CallNotify?.enableScreenShare?.()) throw Object.assign(new Error('Install the latest MinyMask app to share your screen'), { name: 'AppOutdated' });
     // Android 14+ otherwise offers "a single app" first, and then capturing only starts once the person comes back here.
     // 720 pixels across is readable and light enough for mobile data (phones are 1080 or more).
     const { width, height } = Dimensions.get('screen');
