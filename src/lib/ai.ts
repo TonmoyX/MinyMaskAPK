@@ -5,6 +5,8 @@ import { API_URL, ApiError, del, freshAccessToken, get, patch, post } from './ap
 
 export type AiStatus = {
   enabled: boolean; perDay: number; remaining: number; images?: boolean; maxImages?: number; voice?: boolean; anonCheck?: boolean;
+  /** Web search / making pictures are switched on (missing on older servers → off). */
+  search?: boolean; createImages?: boolean; picturesPerDay?: number; picturesLeft?: number;
   /** The AI provider is resting (limit reached / outage) → show "under maintenance"; check again after `retryIn` seconds. */
   maintenance?: boolean; retryIn?: number;
 };
@@ -12,8 +14,14 @@ export const AI_MAINTENANCE = 'AI_MAINTENANCE';
 /** True when the AI is under maintenance (shown as a calm notice, not as an error). */
 export const isAiMaintenance = (e: unknown) => e instanceof ApiError && e.code === AI_MAINTENANCE;
 export type AiImage = { id: string; url: string; w?: number; h?: number };
+/** A web page the reply was based on. */
+export type AiSource = { title: string; url: string };
+/** "Create image" / "Search" pressed before sending; without one the AI decides by itself. */
+export type AiTool = 'image' | 'search';
+/** What the wait is for: reading attached pictures, searching the web, making a picture. */
+export type AiWait = 'looking' | 'searching' | 'drawing';
 export type AiChat = { id: string; title: string; pinned: boolean; createdAt: string; updatedAt: string };
-export type AiMessage = { id: string; role: 'user' | 'assistant'; content: string; images: AiImage[]; createdAt: string };
+export type AiMessage = { id: string; role: 'user' | 'assistant'; content: string; images: AiImage[]; sources?: AiSource[]; createdAt: string };
 export type AnonCheckResult = { risky: boolean; items: { quote: string; reason: string }[]; suggestion: string; remaining: number };
 
 // React Native's own fetch can't read a response while it's still arriving; expo/fetch can (the web's fetch already does)
@@ -52,14 +60,17 @@ export const deleteAiChat = (id: string) => del(`/ai/chats/${id}`);
 export const deleteAllAiChats = () => del('/ai/chats');
 
 export type SendInput =
-  | { mode: 'send'; chatId?: string; content: string; images?: string[] }
+  | { mode: 'send'; chatId?: string; content: string; images?: string[]; tool?: AiTool }
   | { mode: 'edit'; chatId: string; messageId: string; content: string }
   | { mode: 'regenerate'; chatId: string };
 export type SendEvents = {
   onStart?: (e: { chat: AiChat; userMessage: { id: string; images: AiImage[] } | null }) => void;
   onPiece: (text: string) => void;
-  /** "looking": the AI is reading the attached pictures. */
-  onStatus?: (status: string) => void;
+  onStatus?: (status: AiWait) => void;
+  /** A picture the AI made for this reply. */
+  onImages?: (images: AiImage[]) => void;
+  /** The web pages this reply is based on. */
+  onSources?: (sources: AiSource[]) => void;
 };
 export type SendResult = { remaining: number | null; assistantMessage: { id: string } | null; title: string | null };
 
@@ -84,6 +95,8 @@ export async function sendAiMessage(input: SendInput, ev: SendEvents, signal?: A
       if (e.error) throw new ApiError(503, e.code ?? 'AI_FAILED', e.error);
       if (e.chat) ev.onStart?.(e);
       if (e.status) ev.onStatus?.(e.status);
+      if (e.images) ev.onImages?.(e.images);
+      if (e.sources) ev.onSources?.(e.sources);
       if (e.t) ev.onPiece(e.t);
       if (e.done) result = { remaining: e.remaining ?? null, assistantMessage: e.assistantMessage ?? null, title: e.title ?? null };
     }

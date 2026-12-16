@@ -2,17 +2,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { ArrowUp, Check, Copy, ImagePlus, Lock, Menu, Mic, Pencil, RefreshCw, Square, SquarePen, Wrench, X } from 'lucide-react-native';
+import { ArrowUp, Check, Copy, Download, Globe, ImagePlus, Lock, Menu, Mic, Palette, Pencil, RefreshCw, Square, SquarePen, Wrench, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import { ActivityIndicator, Animated, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AiHistory } from '@/components/ai-history';
 import { AiMark } from '@/components/ai-mark';
 import { AiMarkdown } from '@/components/ai-markdown';
 import { RecordingBar, useVoiceRecorder } from '@/components/chat/voice';
+import { ImageViewer } from '@/components/media-grid';
 import { TopBar } from '@/components/top-bar';
 import { Button, Sheet, SheetItem, Spinner } from '@/components/ui';
-import { getAiChat, getAiStatus, isAiMaintenance, sendAiMessage, transcribeVoice, type AiImage, type AiStatus, type SendInput } from '@/lib/ai';
+import { getAiChat, getAiStatus, isAiMaintenance, sendAiMessage, transcribeVoice, type AiImage, type AiSource, type AiStatus, type AiTool, type AiWait, type SendInput } from '@/lib/ai';
 import { errorMessage } from '@/lib/api';
 import { removeJson } from '@/lib/disk';
 import { useTheme } from '@/lib/theme';
@@ -20,9 +21,10 @@ import { overLimit, uploadAsset } from '@/lib/upload';
 import { useAuth } from '@/providers/auth';
 import { useToast } from '@/providers/toast';
 
-type Msg = { key: string; id?: string; role: 'user' | 'assistant'; content: string; images: AiImage[] };
+type Msg = { key: string; id?: string; role: 'user' | 'assistant'; content: string; images: AiImage[]; sources?: AiSource[] };
 type Pending = { key: string; uri: string; progress: number; id?: string; failed?: boolean; w?: number; h?: number };
 
+const WAIT_TEXT: Record<AiWait, string> = { looking: 'Looking at your picture…', searching: 'Searching the web…', drawing: 'Creating your picture…' };
 const LINE = 34; // one line of the message box = the height of the buttons beside it
 // Web: no browser focus ring on the message box (the rounded box around it already shows where you type)
 const NO_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
@@ -49,7 +51,9 @@ export default function AiScreen() {
   const [text, setText] = useState('');
   const [pics, setPics] = useState<Pending[]>([]);
   const [busy, setBusy] = useState(false);
-  const [looking, setLooking] = useState(false);
+  const [wait, setWait] = useState<AiWait | null>(null);
+  const [picked, setPicked] = useState<AiTool | null>(null); // "Create image" / "Search" switched on for the next message
+  const [viewing, setViewing] = useState<AiImage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
@@ -80,6 +84,9 @@ export default function AiScreen() {
   const resting = !off && !!cfg?.maintenance;
   const maxPics = cfg?.images === false ? 0 : (cfg?.maxImages ?? 4);
   const uploading = pics.some((p) => !p.id && !p.failed);
+  // "Create image" makes a new picture from words, so it's off while a picture is attached
+  const canCreate = !!cfg?.createImages && !pics.length && cfg.picturesLeft !== 0;
+  const tool = (picked === 'image' && canCreate) || (picked === 'search' && cfg?.search) ? picked : null;
 
   const reset = useCallback(() => {
     stop.current?.abort();
@@ -104,7 +111,7 @@ export default function AiScreen() {
       const data = await getAiChat(id);
       if (mine !== opened.current) return;
       setTitle(data.chat.title);
-      setMsgs(data.messages.map((m) => ({ key: m.id, id: m.id, role: m.role, content: m.content, images: m.images ?? [] })));
+      setMsgs(data.messages.map((m) => ({ key: m.id, id: m.id, role: m.role, content: m.content, images: m.images ?? [], sources: m.sources })));
       atBottom.current = true;
     } catch (e) {
       if (mine !== opened.current) return;
@@ -120,7 +127,7 @@ export default function AiScreen() {
     setError(null);
     setRetry(false);
     setBusy(true);
-    setLooking(false);
+    setWait(null);
     atBottom.current = true;
     const ctrl = new AbortController();
     stop.current = ctrl;
@@ -148,8 +155,10 @@ export default function AiScreen() {
             });
           }
         },
-        onStatus: (s) => { if (live()) setLooking(s === 'looking'); },
-        onPiece: (t) => { if (!live()) return; setLooking(false); patchLast((m) => ({ ...m, content: m.content + t })); },
+        onStatus: (s) => { if (live()) setWait(s); },
+        onImages: (images) => { if (!live()) return; setWait(null); patchLast((m) => ({ ...m, images })); },
+        onSources: (sources) => { if (live()) patchLast((m) => ({ ...m, sources })); },
+        onPiece: (t) => { if (!live()) return; setWait(null); patchLast((m) => ({ ...m, content: m.content + t })); },
       }, ctrl.signal);
       if (!live()) return;
       if (res.assistantMessage) { const aid = res.assistantMessage.id; patchLast((m) => ({ ...m, id: aid })); }
@@ -166,9 +175,9 @@ export default function AiScreen() {
     } finally {
       if (live()) {
         // An empty answer (error, or stopped before anything arrived) is dropped — "Try again" asks for a new one
-        setMsgs((cur) => (cur[cur.length - 1]?.role === 'assistant' && !cur[cur.length - 1].content ? cur.slice(0, -1) : cur));
+        setMsgs((cur) => (cur[cur.length - 1]?.role === 'assistant' && !cur[cur.length - 1].content && !cur[cur.length - 1].images.length ? cur.slice(0, -1) : cur));
         setBusy(false);
-        setLooking(false);
+        setWait(null);
         stop.current = null;
       }
       void qc.invalidateQueries({ queryKey: ['ai-chats'] });
@@ -180,19 +189,21 @@ export default function AiScreen() {
     const content = text.trim();
     const ready = pics.filter((p) => p.id);
     if ((!content && !ready.length) || busy || uploading) return;
-    const before = { text, pics };
+    const before = { text, pics, tool };
     setText('');
+    setPicked(null);
     setPics([]);
     setMsgs((cur) => [
       ...cur,
       { key: newKey(), role: 'user', content, images: ready.map((p) => ({ id: p.id!, url: p.uri, w: p.w, h: p.h })) },
       { key: newKey(), role: 'assistant', content: '', images: [] },
     ]);
-    void run({ mode: 'send', chatId: chatId ?? undefined, content, images: ready.map((p) => p.id!) }, () => {
+    void run({ mode: 'send', chatId: chatId ?? undefined, content, images: ready.map((p) => p.id!), tool: tool ?? undefined }, () => {
       // Nothing was saved → put the message back in the box so it can be sent again
       setMsgs((cur) => cur.slice(0, -2));
       setText(before.text);
       setPics(before.pics);
+      setPicked(before.tool);
     });
   };
 
@@ -313,7 +324,7 @@ export default function AiScreen() {
               <View style={{ flexDirection: 'row', gap: 7, marginTop: 18, maxWidth: 340 }}>
                 <Lock size={13} color={c.mutedFg} style={{ marginTop: 2 }} />
                 <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: c.mutedFg }}>
-                  Only what you type (and pictures you add) goes to the AI service — never your name or account. The AI can&apos;t see anyone&apos;s
+                  Only what you type (and pictures you add) goes to the AI, search and picture services — never your name or account. The AI can&apos;t see anyone&apos;s
                   posts or who wrote an anonymous post. Your chats are saved privately to your account so only you can see them, and deleting a
                   chat removes it for good.
                 </Text>
@@ -344,18 +355,30 @@ export default function AiScreen() {
                 <View key={m.key} style={{ flexDirection: 'row', gap: 10 }}>
                   <AiMark size={26} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    {m.content ? (
-                      <AiMarkdown text={m.content} />
-                    ) : busy && i === msgs.length - 1 ? (
-                      looking ? (
+                    {m.images.map((im) => (
+                      <View key={im.id} style={{ alignSelf: 'flex-start', marginBottom: 8 }}>
+                        <Pressable onPress={() => setViewing(im)} accessibilityLabel="Open picture"><OnePicture im={im} bg={c.muted} max={280} /></Pressable>
+                        {/* The browser opens the picture, where it can be saved to the phone */}
+                        <Pressable onPress={() => void Linking.openURL(im.url)} accessibilityLabel="Save picture" hitSlop={8} style={{ position: 'absolute', right: 8, bottom: 8, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' }}>
+                          <Download size={17} color="#fff" />
+                        </Pressable>
+                      </View>
+                    ))}
+                    {!!m.content && <AiMarkdown text={m.content} />}
+                    {busy && i === msgs.length - 1 && (wait ? (
+                      <View accessibilityRole="progressbar" accessibilityLabel={WAIT_TEXT[wait]}>
+                        {wait === 'drawing' && (
+                          <View style={{ width: 220, height: 220, borderRadius: 14, backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                            <Palette size={30} color={c.mutedFg} />
+                          </View>
+                        )}
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 3 }}>
                           <ActivityIndicator size="small" color={c.mutedFg} />
-                          <Text style={{ fontSize: 14, color: c.mutedFg }}>Looking at your picture…</Text>
+                          <Text style={{ fontSize: 14, color: c.mutedFg }}>{WAIT_TEXT[wait]}</Text>
                         </View>
-                      ) : (
-                        <TypingDots color={c.mutedFg} />
-                      )
-                    ) : null}
+                      </View>
+                    ) : !m.content ? <TypingDots color={c.mutedFg} /> : null)}
+                    {!!m.sources?.length && <Sources items={m.sources} />}
                     {!!m.content && !(busy && i === msgs.length - 1) && (
                       <View style={{ flexDirection: 'row', gap: 2, marginTop: 4, marginLeft: -8 }}>
                         <IconBtn label="Copy" onPress={() => copy(m.content)}><Copy size={16} color={c.mutedFg} /></IconBtn>
@@ -412,6 +435,20 @@ export default function AiScreen() {
                   ))}
                 </ScrollView>
               )}
+              {!voice.recording && (cfg?.createImages || cfg?.search) && (
+                <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 2, paddingBottom: 6 }}>
+                  {cfg.createImages && (
+                    <ToolPill
+                      label={cfg.picturesLeft === 0 ? 'Create image (tomorrow)' : 'Create image'}
+                      Icon={Palette}
+                      on={tool === 'image'}
+                      disabled={!canCreate}
+                      onPress={() => setPicked(tool === 'image' ? null : 'image')}
+                    />
+                  )}
+                  {cfg.search && <ToolPill label="Search" Icon={Globe} on={tool === 'search'} onPress={() => setPicked(tool === 'search' ? null : 'search')} />}
+                </View>
+              )}
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
                 {voice.recording ? (
                   <>
@@ -435,7 +472,7 @@ export default function AiScreen() {
                       onChangeText={(t) => setText(t.slice(0, 4000))}
                       multiline
                       editable={!hearing}
-                      placeholder={hearing ? 'Turning your voice into text…' : 'Message MinyMask AI'}
+                      placeholder={hearing ? 'Turning your voice into text…' : tool === 'image' ? 'Describe the picture you want' : tool === 'search' ? 'What should I look up?' : 'Message MinyMask AI'}
                       placeholderTextColor={c.mutedFg}
                       accessibilityLabel="Message MinyMask AI"
                       numberOfLines={Platform.OS === 'web' ? 1 : undefined} // web: a textarea starts 2 rows tall otherwise
@@ -472,6 +509,8 @@ export default function AiScreen() {
         </View>
       </KeyboardAvoidingView>
 
+      <ImageViewer images={viewing ? [{ id: viewing.id, url: viewing.url, type: 'image' }] : []} index={viewing ? 0 : null} onClose={() => setViewing(null)} />
+
       <AiHistory
         open={history}
         onClose={() => setHistory(false)}
@@ -505,10 +544,10 @@ export default function AiScreen() {
   );
 }
 
-/** A lone picture keeps its shape (within 220×280) instead of being cut to a square; the size is read when it loads if we don't know it. */
-function OnePicture({ im, bg }: { im: AiImage; bg: string }) {
+/** A lone picture keeps its shape (within 220×280, or `max` wide) instead of being cut to a square; the size is read when it loads if we don't know it. */
+function OnePicture({ im, bg, max = 220 }: { im: AiImage; bg: string; max?: number }) {
   const [size, setSize] = useState(im.w && im.h ? { w: im.w, h: im.h } : null);
-  const k = size ? Math.min(220 / size.w, 280 / size.h) : 0;
+  const k = size ? Math.min(max / size.w, (max + 60) / size.h) : 0;
   const style = size ? { width: Math.max(90, Math.round(size.w * k)), height: Math.max(90, Math.round(size.h * k)) } : { width: 200, height: 200 };
   return (
     <Image
@@ -517,6 +556,41 @@ function OnePicture({ im, bg }: { im: AiImage; bg: string }) {
       onLoad={(e) => { if (!size && e.source.width && e.source.height) setSize({ w: e.source.width, h: e.source.height }); }}
       style={[style, { borderRadius: 14, backgroundColor: bg }]}
     />
+  );
+}
+
+/** A switch above the message box ("Create image", "Search") for the next message. */
+function ToolPill({ label, Icon, on, disabled, onPress }: { label: string; Icon: typeof Globe; on: boolean; disabled?: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on, disabled }}
+      accessibilityLabel={label}
+      hitSlop={4}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 11, borderRadius: 15, borderWidth: 1, borderColor: on ? c.primary : c.border, backgroundColor: on ? c.primary : pressed ? c.accent : 'transparent', opacity: disabled ? 0.4 : 1 })}
+    >
+      <Icon size={14} color={on ? c.primaryFg : c.mutedFg} />
+      <Text style={{ fontSize: 12.5, fontWeight: '600', color: on ? c.primaryFg : c.mutedFg }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The web pages a reply was based on. */
+function Sources({ items }: { items: AiSource[] }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ marginTop: 10, gap: 6 }}>
+      <Text style={{ fontSize: 12, fontWeight: '600', color: c.mutedFg }}>Sources</Text>
+      {items.map((s) => (
+        <Pressable key={s.url} onPress={() => void Linking.openURL(s.url)} accessibilityRole="link" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, borderWidth: 1, borderColor: c.border, paddingHorizontal: 11, paddingVertical: 6, backgroundColor: pressed ? c.accent : 'transparent' })}>
+          <Globe size={13} color={c.mutedFg} />
+          <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12.5, color: c.foreground }}>{s.title}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
