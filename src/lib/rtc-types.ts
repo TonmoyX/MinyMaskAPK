@@ -14,6 +14,8 @@ export interface RtcApi {
   canShareScreen: boolean;
   /** Ask to capture the screen (system prompt). Resolves with a stream holding one video track. */
   getDisplayMedia: () => Promise<MediaStream>;
+  /** Let go of a stopped screen track: on Android this also ends the "sharing your screen" service and notification. */
+  releaseTrack: (track: MediaStreamTrack) => void;
   Video: ComponentType<VideoProps & { style?: StyleProp<ViewStyle> }>;
   RemoteAudio: ComponentType<{ stream: MediaStream | null; volume?: number }>;
   audioStart: (kind: 'audio' | 'video') => void;

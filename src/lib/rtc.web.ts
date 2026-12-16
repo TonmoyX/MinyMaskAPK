@@ -63,6 +63,7 @@ export const rtc: RtcApi = {
   // Desktop browsers only — mobile browsers have no screen capture
   canShareScreen: ok && typeof navigator.mediaDevices?.getDisplayMedia === 'function',
   getDisplayMedia: () => navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }),
+  releaseTrack: () => {},
   Video,
   RemoteAudio,
   audioStart: (kind) => rtc.setSpeaker(kind === 'video'),

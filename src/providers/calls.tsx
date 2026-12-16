@@ -97,11 +97,14 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const cleanup = useCallback(() => {
     stopTone.current();
-    if (screenTrack.current) { screenTrack.current.onended = null; screenTrack.current.stop(); screenTrack.current = null; }
+    const screen = screenTrack.current;
+    screenTrack.current = null;
+    if (screen) { screen.onended = null; screen.stop(); }
     setSharing(false);
     setRemoteScreen(false);
     pc.current?.close();
     pc.current = null;
+    if (screen) rtc.releaseTrack(screen); // after the connection let go of it
     local.current?.getTracks().forEach((t) => t.stop());
     local.current = null;
     remote.current = null;
@@ -295,8 +298,25 @@ export function CallProvider({ children }: { children: ReactNode }) {
     const cam = local.current?.getVideoTracks()[0] ?? null; // back to the camera (as it was before sharing)
     const tr = conn ? videoTransceiver(conn) : undefined;
     if (tr) await tr.sender.replaceTrack(cam).catch(() => {});
+    rtc.releaseTrack(t);
     signal({ type: 'screen', on: false });
     signal({ type: 'camera', on: !!cam?.enabled });
+  };
+
+  /** The phone can accept the capture yet never deliver a picture: say so instead of showing the other side black. */
+  const checkShare = async (conn: RTCPeerConnection, track: MediaStreamTrack) => {
+    if (pc.current !== conn || screenTrack.current !== track) return;
+    let blank = false;
+    try {
+      (await conn.getStats()).forEach((r: { type: string; trackIdentifier?: string; frames?: number }) => {
+        if (r.type === 'media-source' && r.trackIdentifier === track.id && !r.frames) blank = true;
+      });
+    } catch {
+      return; // can't tell
+    }
+    if (!blank || screenTrack.current !== track) return;
+    await stopShare();
+    toast('Your phone sent no picture of the screen. Tap Share to try again.', 'error');
   };
 
   const startShare = async () => {
@@ -307,20 +327,22 @@ export function CallProvider({ children }: { children: ReactNode }) {
     try {
       display = await rtc.getDisplayMedia();
     } catch (e) {
-      // Cancelled at the system prompt → nothing to say; anything else is shown
-      const msg = e instanceof Error ? e.message : '';
-      if (msg && !/denied|cancel|abort|permission/i.test(msg)) toast(msg, 'error');
+      // On the phone this isn't an Error object: the reason is in its name or message
+      const { name = '', message = '' } = (e ?? {}) as { name?: string; message?: string };
+      if (/notallowed|denied|cancel/i.test(`${name} ${message}`)) toast("Screen sharing wasn't allowed", 'info');
+      else toast(`Couldn't start screen sharing${message ? ` (${message})` : ''}`, 'error');
       return;
     }
     const track = display.getVideoTracks()[0];
-    if (!track) return;
-    if (pc.current !== conn || phaseRef.current !== 'active') { track.stop(); return; } // call ended meanwhile
+    if (!track) return toast("Couldn't start screen sharing", 'error');
+    if (pc.current !== conn || phaseRef.current !== 'active') { track.stop(); rtc.releaseTrack(track); return; } // call ended meanwhile
     screenTrack.current = track;
     track.onended = () => void stopShare(); // stopped from the system bar / notification
     try {
       const tr = videoTransceiver(conn);
       if (tr) {
         await tr.sender.replaceTrack(track);
+        if (tr.sender.track?.id !== track.id) throw new Error('track not replaced'); // the phone library fails silently
         if (tr.direction === 'recvonly' || tr.direction === 'inactive') { tr.direction = 'sendrecv'; await renegotiate(conn); }
       } else {
         conn.addTrack(track, new rtc.MediaStream([track])); // voice call: add a video lane once
@@ -330,6 +352,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       setSpeaker(true);
       signal({ type: 'screen', on: true });
       toast('Sharing your screen', 'success');
+      setTimeout(() => void checkShare(conn, track), 4000);
     } catch {
       toast("Couldn't share your screen", 'error');
       void stopShare();

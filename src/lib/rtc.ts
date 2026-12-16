@@ -2,7 +2,7 @@
 // Native (Android/iOS) WebRTC. react-native-webrtc throws on import when its native code isn't in the build
 // (Expo Go), so it's loaded lazily: calls then show "use the installed app" instead of crashing.
 import { createElement } from 'react';
-import { NativeModules, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { Dimensions, NativeModules, PixelRatio, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import CallNotify from '../../modules/call-notify';
 import type { RtcApi, VideoProps } from './rtc-types';
 
@@ -38,8 +38,15 @@ export const rtc: RtcApi = {
   canShareScreen: !!webrtc && Platform.OS === 'android' && typeof CallNotify?.enableScreenShare === 'function',
   getDisplayMedia: async () => {
     if (!CallNotify?.enableScreenShare?.()) throw new Error("Screen sharing isn't available in this app version");
-    return webrtc!.mediaDevices.getDisplayMedia({}) as unknown as Promise<MediaStream>;
+    // Android 14+ otherwise offers "a single app" first, and then capturing only starts once the person comes back here.
+    // 720 pixels across is readable and light enough for mobile data (phones are 1080 or more).
+    const { width, height } = Dimensions.get('screen');
+    const across = PixelRatio.getPixelSizeForLayoutSize(Math.min(width, height));
+    return webrtc!.mediaDevices.getDisplayMedia({
+      android: { createConfigForDefaultDisplay: true, resolutionScale: Math.min(1, 720 / across) },
+    }) as unknown as Promise<MediaStream>;
   },
+  releaseTrack: (track) => (track as unknown as { release?: () => void }).release?.(),
   Video,
   RemoteAudio: () => null, // native plays remote audio by itself
   audioStart: (kind) => { incall?.start({ media: kind }); incall?.setKeepScreenOn(true); incall?.setForceSpeakerphoneOn(kind === 'video'); },

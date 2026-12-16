@@ -1,11 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Mic, MicOff, Minimize2, Phone, PhoneOff, ScreenShare, ScreenShareOff, SwitchCamera, Users, Video, VideoOff } from 'lucide-react-native';
+import { ChevronDown, Ellipsis, Mic, MicOff, Minimize2, Phone, PhoneOff, ScreenShare, ScreenShareOff, SwitchCamera, Users, Video, VideoOff } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { rtc } from '@/lib/rtc';
 import type { CallUser, DirectCall, Phase, Tile } from '@/providers/calls';
+import { ToastView } from '@/providers/toast';
 import { Avatar } from './ui';
 
 const BG: [string, string, string] = ['#1e1b4b', '#0f172a', '#042f2e'];
@@ -132,31 +133,34 @@ type ShareControls = { sharing?: boolean; onShare?: () => void };
 
 const SHARE_ON = '#10b981';
 
-/** In-call buttons: round buttons in one row inside a frosted panel that stands out over video or the gradient. */
+/** In-call buttons: More · Mute · End in a frosted panel; More opens the rest (speaker, camera, flip, share) above them. */
 function ControlBar({ cameraOn, muted, speaker, onMute, onCamera, onFlip, onSpeaker, onEnd, endLabel, sharing, onShare }: Controls & ShareControls & { onEnd: () => void; endLabel: string }) {
   const { width } = useWindowDimensions();
-  const count = 3 + (rtc.speakerControl ? 1 : 0) + (rtc.canSwitchCamera && cameraOn && !sharing ? 1 : 0) + (onShare ? 1 : 0);
-  // Up to six round buttons must fit a small phone: shrink them a little rather than wrap
-  const size = Math.max(42, Math.min(56, Math.floor((Math.min(width, 520) - 28 - 32 - (count - 1) * 8) / count) - 4));
-  const icon = Math.round(size * 0.42);
+  const [more, setMore] = useState(false);
+  const size = 58;
+  const icon = 25;
+  const showCamera = cameraOn && !sharing;
   return (
-    <View style={{ marginHorizontal: 14, alignSelf: 'center', width: Math.min(width - 28, 520), borderRadius: 32, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(12,14,32,0.62)' }}>
+    <View style={{ alignSelf: 'center', width: Math.min(width - 56, 340), borderRadius: 32, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(12,14,32,0.62)' }}>
       {/* Glassy light: brighter at the top edge, fading down — reads as a raised panel over any background */}
       <LinearGradient colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0)']} locations={[0, 0.45, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-      <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      {more && (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', paddingHorizontal: 12, paddingTop: 16, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)' }}>
           {rtc.speakerControl && (
-            <CtrlBtn size={size} label={speaker ? 'Speaker' : 'Phone'} active={speaker} onPress={onSpeaker} icon={speaker ? <SpeakerIcon waves={3} size={icon} color="#111" /> : <SpeakerIcon waves={2} size={icon} color="#fff" />} />
+            <CtrlBtn size={50} label={speaker ? 'Speaker' : 'Phone'} active={speaker} onPress={onSpeaker} icon={speaker ? <SpeakerIcon waves={3} size={21} color="#111" /> : <SpeakerIcon waves={2} size={21} color="#fff" />} />
           )}
-          <CtrlBtn size={size} label="Camera" active={cameraOn && !sharing} onPress={onCamera} icon={cameraOn && !sharing ? <Video size={icon} color="#111" /> : <VideoOff size={icon} color="#fff" />} />
-          {rtc.canSwitchCamera && cameraOn && !sharing && <CtrlBtn size={size} label="Flip" onPress={onFlip} icon={<SwitchCamera size={icon} color="#fff" />} />}
-          <CtrlBtn size={size} label={muted ? 'Unmute' : 'Mute'} active={muted} onPress={onMute} icon={muted ? <MicOff size={icon} color="#111" /> : <Mic size={icon} color="#fff" />} />
+          <CtrlBtn size={50} label="Camera" active={showCamera} onPress={onCamera} icon={showCamera ? <Video size={21} color="#111" /> : <VideoOff size={21} color="#fff" />} />
+          {rtc.canSwitchCamera && showCamera && <CtrlBtn size={50} label="Flip" onPress={onFlip} icon={<SwitchCamera size={21} color="#fff" />} />}
           {onShare && (
-            <CtrlBtn size={size} label={sharing ? 'Stop' : 'Share'} accent={sharing ? SHARE_ON : undefined} onPress={onShare}
-              icon={sharing ? <ScreenShareOff size={icon} color="#fff" /> : <ScreenShare size={icon} color="#fff" />} />
+            <CtrlBtn size={50} label={sharing ? 'Stop' : 'Share'} accent={sharing ? SHARE_ON : undefined} onPress={() => { setMore(false); onShare(); }}
+              icon={sharing ? <ScreenShareOff size={21} color="#fff" /> : <ScreenShare size={21} color="#fff" />} />
           )}
-          <CtrlBtn size={size} label={endLabel} danger onPress={onEnd} icon={<PhoneOff size={icon} color="#fff" />} />
         </View>
+      )}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', paddingHorizontal: 12, paddingTop: 16, paddingBottom: 14 }}>
+        <CtrlBtn size={size} label={more ? 'Less' : 'More'} active={more} onPress={() => setMore((m) => !m)} icon={more ? <ChevronDown size={icon} color="#111" /> : <Ellipsis size={icon} color="#fff" />} />
+        <CtrlBtn size={size} label={muted ? 'Unmute' : 'Mute'} active={muted} onPress={onMute} icon={muted ? <MicOff size={icon} color="#111" /> : <Mic size={icon} color="#fff" />} />
+        <CtrlBtn size={size} label={endLabel} danger onPress={onEnd} icon={<PhoneOff size={icon} color="#fff" />} />
       </View>
     </View>
   );
@@ -239,10 +243,11 @@ export function CallScreen({ call, phase, status, localStream, remoteStream, rem
             {!ended && <ControlBar {...controls} sharing={sharing} onShare={onShare} onEnd={onHangUp} endLabel="End" />}
           </View>
           {showLocal && (
-            <DraggablePip top={insets.top + 64} bottom={insets.bottom + 230}>
+            <DraggablePip top={insets.top + 64} bottom={insets.bottom + 250}>
               <rtc.Video stream={localStream} mirror fit="cover" style={{ width: '100%', height: '100%' }} />
             </DraggablePip>
           )}
+          <ToastView plain />
         </View>
       </Modal>
     </>
@@ -308,6 +313,7 @@ export function GroupCallScreen({ title, connecting, elapsed, tiles, localStream
           <View style={{ paddingTop: 12 }}>
             <ControlBar {...controls} onEnd={onLeave} endLabel="Leave" />
           </View>
+          <ToastView plain />
         </LinearGradient>
       </Modal>
     </>
