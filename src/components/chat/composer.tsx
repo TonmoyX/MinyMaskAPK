@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedEmoji, EMOJI_PICKER } from '@/components/animated-emoji';
 import { Spinner } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
-import { getSocket } from '@/lib/socket';
+import { getSocket, noteTouch } from '@/lib/socket';
 import type { ChatMessage } from '@/lib/types';
 import { uploadAsset, uploadUri, type UploadedMedia } from '@/lib/upload';
 import { useSettings } from '@/providers/settings';
@@ -50,6 +50,7 @@ export function Composer({ conversationId, replyTo, editing, onCancel, onSend, o
     const t = typing.current;
     if (t.timer) clearTimeout(t.timer);
     if (on) t.timer = setTimeout(() => setTyping(false), 3000);
+    if (on) noteTouch(); // the keyboard is outside the app: its taps aren't seen as touches
     if (t.on === on) return;
     if (on && anonRef.current) return; // "X is typing…" would give an anonymous sender away
     t.on = on;

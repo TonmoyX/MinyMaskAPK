@@ -4,12 +4,27 @@ import { API_URL, freshAccessToken } from './api';
 
 let socket: Socket | null = null;
 
+const IDLE_MS = 60_000;
+let lastTouch = Date.now();
+let reported: boolean | null = null;
+
 /**
- * On screen or not. The socket stays connected in the background to ring for calls, so the server can't tell by
- * itself; it needs this to know whether the AI may answer for someone who is away.
+ * In use or not: on screen and touched in the last minute. The socket stays connected in the background to ring for
+ * calls, so the server can't tell by itself; it needs this to know whether the AI may answer for someone who is away.
  */
-const reportActive = () => void (socket?.connected && socket.emit('app:active', AppState.currentState === 'active'));
-AppState.addEventListener('change', reportActive);
+function reportActive(always = false) {
+  const active = AppState.currentState === 'active' && Date.now() - lastTouch < IDLE_MS;
+  if (!socket?.connected || (!always && active === reported)) return;
+  reported = active;
+  socket.emit('app:active', active);
+}
+AppState.addEventListener('change', (s) => { if (s === 'active') lastTouch = Date.now(); reportActive(true); });
+setInterval(() => reportActive(), 10_000);
+/** Any touch in the app (see the root layout). */
+export function noteTouch() {
+  lastTouch = Date.now();
+  if (reported === false) reportActive();
+}
 
 /** One shared connection; the access token rides in the handshake (auth.token). */
 export function getSocket(): Socket {
@@ -25,7 +40,7 @@ export function getSocket(): Socket {
       // refreshed before every (re)connect — see freshAccessToken
       auth: (cb) => void freshAccessToken().then((token) => cb({ token: token ?? '' }), () => cb({ token: '' })),
     });
-    socket.on('connect', reportActive);
+    socket.on('connect', () => reportActive(true));
   }
   return socket;
 }

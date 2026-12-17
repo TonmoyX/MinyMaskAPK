@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MaintenanceScreen } from '@/components/maintenance';
 import { OfflineBar } from '@/components/offline-bar';
@@ -18,6 +19,7 @@ import { AuthProvider, useAuth } from '@/providers/auth';
 import { CallProvider } from '@/providers/calls';
 import { ChromeProvider } from '@/providers/chrome';
 import { useSettings, useSettingsSync } from '@/providers/settings';
+import { noteTouch } from '@/lib/socket';
 import { useDmRealtime } from '@/hooks/use-dm';
 import { ToastProvider } from '@/providers/toast';
 
@@ -46,20 +48,22 @@ export default function RootLayout() {
   );
   return (
     <SafeAreaProvider>
-      <PersistQueryClientProvider
-        client={qc}
-        persistOptions={{ persister: diskPersister, maxAge: PERSIST_MAX_AGE, buster: PERSIST_BUSTER, dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery } }}
-      >
-        <AuthProvider>
-          <ToastProvider>
-            <CallProvider>
-              <ChromeProvider>
-                <Root />
-              </ChromeProvider>
-            </CallProvider>
-          </ToastProvider>
-        </AuthProvider>
-      </PersistQueryClientProvider>
+      <View style={{ flex: 1 }} onStartShouldSetResponderCapture={() => { noteTouch(); return false; }}>
+        <PersistQueryClientProvider
+          client={qc}
+          persistOptions={{ persister: diskPersister, maxAge: PERSIST_MAX_AGE, buster: PERSIST_BUSTER, dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery } }}
+        >
+          <AuthProvider>
+            <ToastProvider>
+              <CallProvider>
+                <ChromeProvider>
+                  <Root />
+                </ChromeProvider>
+              </CallProvider>
+            </ToastProvider>
+          </AuthProvider>
+        </PersistQueryClientProvider>
+      </View>
     </SafeAreaProvider>
   );
 }
