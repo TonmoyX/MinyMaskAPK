@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Heart, MoreHorizontal, VenetianMask, X } from 'lucide-react-native';
+import { Heart, MoreHorizontal, UserRound, VenetianMask, X } from 'lucide-react-native';
 import { Send } from '@/components/send-icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -36,12 +36,24 @@ export default function PostPage() {
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
-  const [asAuthor, setAsAuthor] = useState(true);
+  const [anonPick, setAnonPick] = useState<boolean | null>(null); // null = the default below
 
   const p = useQuery({ queryKey: ['post', id], queryFn: () => get<{ post: Post }>(`/posts/${id}`) });
   const cm = useQuery({ queryKey: ['comments', id], queryFn: () => get<Comments>(`/posts/${id}/comments`), enabled: !!p.data });
   const post = p.data?.post;
   const anonAuthor = !!post?.isOwner && post.visibility === 'anonymous';
+  // Same rules as anonymous posts. The author of an anonymous post can always stay anonymous on it.
+  const anonReason = anonAuthor
+    ? null
+    : post?.community?.anonPolicy === 'off'
+      ? "This community doesn't allow anonymous comments"
+      : !features.anonymousPostingEnabled
+        ? 'Anonymous comments are turned off by the admins'
+        : user && !user.canPostAnonymously
+          ? `Anonymous comments unlock ${new Date(user.anonAvailableAt).toLocaleString()} — accounts must be ${limits.anonAccountAgeHours}h old`
+          : null;
+  // Your name by default; on your own anonymous post "Anonymous · Author" (replying as yourself would reveal you)
+  const anon = (anonPick ?? anonAuthor) && !anonReason;
   // A video post (or reel): the video stays pinned at the top and keeps playing — carrying on from where it was in the
   // feed / reels — while you scroll the comments and type one (like the website's post view)
   const pinnedVideo = post && !post.locked && post.media.length === 1 && post.media[0].type === 'video' ? post.media[0] : null;
@@ -57,9 +69,9 @@ export default function PostPage() {
   // Live comments
   useEffect(() => {
     const s = getSocket();
-    const onNew = (x: { postId?: string; comment?: Comment }) => {
-      if (x?.postId !== id || !x.comment) return;
-      qc.setQueryData<Comments>(['comments', id], (d) => (d && !d.comments.some((k) => k.id === x.comment!.id) ? { ...d, comments: [...d.comments, x.comment!] } : d));
+    const onNew = (x: Comment) => {
+      if (x?.postId !== id) return;
+      qc.setQueryData<Comments>(['comments', id], (d) => (d && !d.comments.some((k) => k.id === x.id) ? { ...d, comments: [...d.comments, x] } : d));
     };
     const watch = () => s.emit('post:watch', id);
     watch();
@@ -80,7 +92,7 @@ export default function PostPage() {
       apiPost<{ comment: Comment }>(`/posts/${id}/comments`, {
         content: text.trim(),
         parentId: replyTo ? (replyTo.parentId ?? replyTo.id) : null,
-        ...(anonAuthor && asAuthor ? { asPostAuthor: true } : {}),
+        ...(anon ? (anonAuthor ? { asPostAuthor: true } : { anonymous: true }) : {}),
       }),
     onSuccess: ({ comment }) => {
       qc.setQueryData<Comments>(['comments', id], (d) =>
@@ -142,19 +154,20 @@ export default function PostPage() {
                 <Pressable onPress={() => setReplyTo(null)} hitSlop={8}><X size={16} color={c.mutedFg} /></Pressable>
               </View>
             )}
-            {anonAuthor && (
-              <Pressable onPress={() => setAsAuthor((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6, paddingHorizontal: 4 }}>
-                <VenetianMask size={14} color={asAuthor ? c.anon : c.mutedFg} />
-                <Text style={{ color: asAuthor ? c.anon : c.mutedFg, fontSize: 12, fontWeight: '600' }}>{asAuthor ? 'Replying as Anonymous · Author (tap to reply as yourself)' : 'Replying as yourself — this reveals you (tap to stay anonymous)'}</Text>
-              </Pressable>
+            {user && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, paddingHorizontal: 4 }}>
+                <Text style={{ color: c.mutedFg, fontSize: 12 }}>Comment as</Text>
+                <AsChip on={!anon} label={user.displayName} color={c.primary} Icon={UserRound} onPress={() => { setAnonPick(false); if (anonAuthor) toast('This shows your name. People may guess you wrote the post.'); }} />
+                <AsChip on={anon} label={anonAuthor ? 'Anonymous · Author' : 'Anonymous'} color={c.anon} Icon={VenetianMask} dim={!!anonReason} onPress={() => (anonReason ? toast(anonReason, 'error') : setAnonPick(true))} />
+              </View>
             )}
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-              {user && (anonAuthor && asAuthor ? <AnonAvatar size={34} /> : <Avatar uri={user.avatarUrl} name={user.displayName} size={34} />)}
+              {user && (anon ? <AnonAvatar size={34} /> : <Avatar uri={user.avatarUrl} name={user.displayName} size={34} />)}
               <TextInput
                 ref={input}
                 value={text}
                 onChangeText={setText}
-                placeholder="Write a comment…"
+                placeholder={anon ? 'Comment as Anonymous…' : 'Write a comment…'}
                 placeholderTextColor={c.mutedFg}
                 multiline
                 maxLength={limits.maxCommentLength}
@@ -168,6 +181,24 @@ export default function PostPage() {
         )}
       </KeyboardAvoidingView>
     </View>
+  );
+}
+
+/** One half of the "Comment as" choice: your name or Anonymous. */
+function AsChip({ on, label, color, Icon, dim, onPress }: { on: boolean; label: string; color: string; Icon: typeof VenetianMask; dim?: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={{ top: 8, bottom: 8 }}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on, disabled: !!dim }}
+      accessibilityLabel={`Comment as ${label}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: on ? color + '22' : c.muted, opacity: dim ? 0.5 : 1 }}
+    >
+      <Icon size={13} color={on ? color : c.mutedFg} />
+      <Text numberOfLines={1} style={{ flexShrink: 1, color: on ? color : c.mutedFg, fontSize: 12, fontWeight: '700' }}>{label}</Text>
+    </Pressable>
   );
 }
 

@@ -59,7 +59,7 @@ export interface Post {
   savedByMe?: boolean;
   canShare?: boolean;
   /** Set when the post belongs to a community. */
-  community?: { id: string; slug: string; name: string; iconUrl: string | null } | null;
+  community?: { id: string; slug: string; name: string; iconUrl: string | null; anonPolicy?: AnonPolicy } | null;
   isPinned?: boolean;
   isPending?: boolean; // waiting for community-mod approval
   /** Paid / subscriber-only. `locked` = you haven't paid: content is a preview and media is withheld. */
@@ -187,7 +187,9 @@ export interface Comment {
   author: Author | null;
   /** Written by the anonymous post's own author, shown as "Anonymous · Author" (author is null). */
   isPostAuthor?: boolean;
-  /** You wrote it (also true for your anonymous author replies). */
+  /** Written anonymously by anyone, shown as "Anonymous" (author is null). */
+  isAnonymous?: boolean;
+  /** You wrote it (also true for your own anonymous comments; only you can see this). */
   isMine?: boolean;
   likesCount: number;
   likedByMe: boolean;
@@ -206,6 +208,8 @@ export interface Notification {
   actorAnon?: boolean;
   /** About activity on one of YOUR anonymous posts (only you can see this). */
   onAnonymousPost?: boolean;
+  /** A reply to one of YOUR anonymous comments (only you can see this). */
+  onAnonymousComment?: boolean;
   read: boolean;
   createdAt: string;
 }

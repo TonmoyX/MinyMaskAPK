@@ -101,7 +101,7 @@ export default function Notifications() {
                 {!!n.postExcerpt && <Text numberOfLines={1} style={{ color: c.mutedFg, fontSize: 13, marginTop: 2 }}>&ldquo;{n.postExcerpt}&rdquo;</Text>}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
                   <Text style={{ color: n.read ? c.mutedFg : c.primary, fontSize: 12, fontWeight: '600' }}>{timeAgo(n.createdAt)}</Text>
-                  {n.onAnonymousPost && <><VenetianMask size={12} color={c.anon} /><Text style={{ color: c.anon, fontSize: 12 }}>your anonymous post</Text></>}
+                  {(n.onAnonymousPost || n.onAnonymousComment) && <><VenetianMask size={12} color={c.anon} /><Text style={{ color: c.anon, fontSize: 12 }}>your anonymous {n.onAnonymousComment ? 'comment' : 'post'}</Text></>}
                 </View>
               </View>
               {!n.read && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary, alignSelf: 'center' }} />}
