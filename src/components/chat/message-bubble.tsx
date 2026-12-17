@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { useRouter } from 'expo-router';
-import { AlertCircle, Check, CheckCheck, Clock3, Forward, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Trash2, VenetianMask, Video } from 'lucide-react-native';
+import { AlertCircle, Check, CheckCheck, Clock3, Forward, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Sparkles, Trash2, VenetianMask, Video } from 'lucide-react-native';
 import { memo, useRef, useState } from 'react';
 import { Animated, Linking, Platform, Pressable, Text, View, type LayoutChangeEvent, type TextLayoutEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -73,7 +73,7 @@ function BubbleInner(p: Props) {
   const gone = m.unsent || m.removed;
   const isCall = m.kind === 'call' && !!m.call;
   const isVoice = m.media.length === 1 && m.media[0].type === 'audio';
-  const bigEmoji = !gone && !isCall && !m.storyRef && m.media.length === 0 ? (m.kind === 'heart' ? ['❤️'] : emojiOnly(m.content)) : null;
+  const bigEmoji = !gone && !isCall && !m.autoReply && !m.storyRef && m.media.length === 0 ? (m.kind === 'heart' ? ['❤️'] : emojiOnly(m.content)) : null;
   const last = pos === 'last' || pos === 'single';
   const time = format(new Date(m.createdAt), 'HH:mm');
   const fg = mine ? '#fff' : bubbleFg;
@@ -157,6 +157,10 @@ function BubbleInner(p: Props) {
         )}
         {mine && m.anonymous && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}><VenetianMask size={12} color="rgba(255,255,255,0.8)" /><Text style={{ fontSize: 11, fontWeight: '500', color: 'rgba(255,255,255,0.8)' }}>Sent anonymously</Text></View>
+        )}
+
+        {m.autoReply && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}><Sparkles size={12} color={mine ? 'rgba(255,255,255,0.85)' : c.primary} /><Text style={{ fontSize: 11, fontWeight: '700', color: mine ? 'rgba(255,255,255,0.85)' : c.primary }}>AI reply</Text></View>
         )}
 
         {m.forwardedFrom && (

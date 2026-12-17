@@ -50,7 +50,7 @@ export function useDmRealtime(myId: string | undefined) {
       if (message.sender) setTyping(conversationId, message.sender.id, null);
       refreshLists();
       const viewing = pathRef.current === `/messages/${conversationId}`;
-      if (viewing && message.sender?.id !== myId) void post(`/conversations/${conversationId}/read`).catch(() => {});
+      if (viewing && message.sender?.id !== myId && AppState.currentState === 'active') void post(`/conversations/${conversationId}/read`).catch(() => {});
       // In the background without the service (it posts these itself when running) → phone notification
       if (AppState.currentState !== 'active') { if (!callServiceRunning()) void notifyMessage({ conversationId, message }); return; }
       if (!viewing && message.sender && message.sender.id !== myId && message.kind !== 'system' && message.kind !== 'call') {
@@ -60,7 +60,7 @@ export function useDmRealtime(myId: string | undefined) {
         if (conv ? (conv.isGroup ? prefs.notifyGroups : prefs.notifyPrivate) : true) playMessageAlert(prefs.msgSound, prefs.msgVibrate);
         if (!prefs.inApp) return;
         const body = message.kind === 'heart' ? '❤️' : message.content || (message.media.length ? 'Sent an attachment' : '');
-        toast({ text: `${message.sender.displayName}: ${body.length > 60 ? `${body.slice(0, 60)}…` : body}`, kind: 'info', action: { label: 'Reply', onPress: () => router.push(`/messages/${conversationId}`) } });
+        toast({ text: `${message.sender.displayName}: ${message.autoReply ? 'AI reply: ' : ''}${body.length > 60 ? `${body.slice(0, 60)}…` : body}`, kind: 'info', action: { label: 'Reply', onPress: () => router.push(`/messages/${conversationId}`) } });
       }
     };
     const onRead = ({ conversationId, userId, lastReadAt }: { conversationId: string; userId: string; lastReadAt: string }) =>

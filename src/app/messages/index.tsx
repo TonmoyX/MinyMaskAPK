@@ -146,7 +146,8 @@ function Row({ conv, myId, onPress, onLongPress }: { conv: Conversation; myId?: 
               <Text style={{ color: c.primary }}>{conv.isGroup ? `${typing[0].displayName.split(' ')[0]} is typing…` : 'typing…'}</Text>
             ) : lm ? (
               <>
-                {mine && <Text style={{ color: c.foreground + 'cc' }}>{lm.anonymous ? 'You (anonymous): ' : 'You: '}</Text>}
+                {lm.autoReply && <Text style={{ color: c.primary }}>AI reply: </Text>}
+                {mine && !lm.autoReply && <Text style={{ color: c.foreground + 'cc' }}>{lm.anonymous ? 'You (anonymous): ' : 'You: '}</Text>}
                 {!mine && lm.anonymous && <Text style={{ color: c.anon }}>Anonymous: </Text>}
                 {lm.preview}
               </>

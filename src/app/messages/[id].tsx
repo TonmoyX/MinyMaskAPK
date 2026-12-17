@@ -17,6 +17,7 @@ import { ApiError, del, errorMessage, get, patch, post, put } from '@/lib/api';
 import { appendMessage, convTitle, dmKeys, patchConversation, patchMessage, presenceText, removeMessage } from '@/lib/dm';
 import type { ChatMessage, Conversation, Media, MessagePage } from '@/lib/types';
 import { useAuth } from '@/providers/auth';
+import { useAppActive } from '@/hooks/use-app-active';
 import { useCalls, type Kind } from '@/providers/calls';
 import { useToast } from '@/providers/toast';
 
@@ -31,7 +32,7 @@ function dayLabel(iso: string) {
 const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString();
 // Anonymous messages never group (two in a row may be from different people)
 const same = (a?: ChatMessage, b?: ChatMessage) =>
-  !!a && !!b && a.kind !== 'system' && b.kind !== 'system' && !!a.sender && a.sender.id === b.sender?.id && !!a.anonymous === !!b.anonymous &&
+  !!a && !!b && a.kind !== 'system' && b.kind !== 'system' && !!a.sender && a.sender.id === b.sender?.id && !!a.anonymous === !!b.anonymous && !!a.autoReply === !!b.autoReply &&
   sameDay(a.createdAt, b.createdAt) && Math.abs(new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) < GROUP_GAP;
 
 const makeClientId = () => `c-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -120,18 +121,19 @@ export default function Thread() {
   }, [newest, myId]);
 
   // Opened the chat → clear its phone notification
-  useEffect(() => { void clearMessageNotification(id); }, [id, newest?.id]);
+  const here = useAppActive();
+  useEffect(() => { if (here) void clearMessageNotification(id); }, [id, newest?.id, here]);
 
   // Read receipts
   useEffect(() => {
-    if (!cv || !newest || newest.pending) return;
-    if (newest.sender?.id === myId && cv.unreadCount === 0) return;
+    if (!cv || !newest || newest.pending || !here) return; // left open in the background: not seen yet
+    if (newest.sender?.id === myId && !newest.autoReply && cv.unreadCount === 0) return;
     const t = setTimeout(() => {
       post(`/conversations/${id}/read`).then(() => void qc.invalidateQueries({ queryKey: dmKeys.unread })).catch(() => {});
       patchConversation(qc, id, (x) => ({ ...x, unreadCount: 0 }));
     }, 300);
     return () => clearTimeout(t);
-  }, [id, newest?.id, cv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, newest?.id, cv?.id, here]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scrollToBottom = () => { list.current?.scrollToOffset({ offset: 0, animated: true }); setNewWhileUp(0); };
 

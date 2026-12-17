@@ -175,6 +175,8 @@ export interface SelfUser extends PublicUser, ProfileDetails {
   canPostAnonymously: boolean;
   /** Chat privacy (missing on older APIs → true / 'everyone') */
   readReceipts?: boolean;
+  /** The AI answers your 1:1 chats while you're away */
+  aiAutoReply?: boolean;
   messagePrivacy?: 'everyone' | 'friends';
 }
 
@@ -253,7 +255,7 @@ export interface PublicSettings {
     anonAccountAgeHours: number;
   };
   /** The AI assistant — off when the server has no AI provider configured. */
-  ai?: { enabled: boolean; perDay?: number; images?: boolean; maxImages?: number; voice?: boolean; anonCheck?: boolean; search?: boolean; createImages?: boolean };
+  ai?: { enabled: boolean; perDay?: number; images?: boolean; maxImages?: number; voice?: boolean; anonCheck?: boolean; search?: boolean; createImages?: boolean; autoReply?: boolean };
   /** Android app updates published from the admin panel (missing on older APIs) */
   app?: { latestVersionCode: number; latestVersionName: string; minVersionCode: number; apkUrl: string | null; releaseNotes: string };
 }
@@ -282,9 +284,11 @@ export interface Conversation {
   status: "accepted" | "pending";
   myRole: "admin" | "member";
   muted: boolean;
+  /** You turned the AI reply off for this chat (only matters while it's on in your settings). */
+  aiReplyOff?: boolean;
   unreadCount: number;
   lastMessageAt: string;
-  lastMessage: { id: string; senderId: string | null; kind: string; preview: string; createdAt: string; anonymous?: boolean } | null;
+  lastMessage: { id: string; senderId: string | null; kind: string; preview: string; createdAt: string; anonymous?: boolean; autoReply?: boolean } | null;
   memberCount: number;
   participants: ChatUser[];
   blockedByMe: boolean;
@@ -301,6 +305,8 @@ export interface ChatMessage {
   media: Media[];
   unsent: boolean;
   removed: boolean;
+  /** Written by the AI for a sender who was away. Always shown as "AI reply". */
+  autoReply?: boolean;
   /** Sent anonymously in a group: `sender` is null for everyone except the person who sent it. */
   anonymous?: boolean;
   sender: { id: string; username: string; displayName: string; avatarUrl: string | null; isVerified: boolean } | null;

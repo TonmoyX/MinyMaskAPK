@@ -1,7 +1,15 @@
+import { AppState } from 'react-native';
 import { io, type Socket } from 'socket.io-client';
 import { API_URL, freshAccessToken } from './api';
 
 let socket: Socket | null = null;
+
+/**
+ * On screen or not. The socket stays connected in the background to ring for calls, so the server can't tell by
+ * itself; it needs this to know whether the AI may answer for someone who is away.
+ */
+const reportActive = () => void (socket?.connected && socket.emit('app:active', AppState.currentState === 'active'));
+AppState.addEventListener('change', reportActive);
 
 /** One shared connection; the access token rides in the handshake (auth.token). */
 export function getSocket(): Socket {
@@ -17,6 +25,7 @@ export function getSocket(): Socket {
       // refreshed before every (re)connect — see freshAccessToken
       auth: (cb) => void freshAccessToken().then((token) => cb({ token: token ?? '' }), () => cb({ token: '' })),
     });
+    socket.on('connect', reportActive);
   }
   return socket;
 }

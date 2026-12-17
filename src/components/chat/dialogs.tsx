@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { Ban, BellOff, Camera, Check, Copy, Flag, Forward, LogOut, Pencil, Pin, PinOff, Reply, Search, Trash2, UserPlus, Users, X } from 'lucide-react-native';
+import { Ban, BellOff, Camera, Check, Copy, Flag, Forward, LogOut, Pencil, Pin, PinOff, Reply, Search, Sparkles, Trash2, UserPlus, Users, X } from 'lucide-react-native';
 import { format } from 'date-fns';
 import { useEffect, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -13,6 +13,8 @@ import { convTitle, dmKeys } from '@/lib/dm';
 import { useTheme } from '@/lib/theme';
 import type { ChatMessage, Conversation, PublicUser } from '@/lib/types';
 import { uploadAsset } from '@/lib/upload';
+import { useAuth } from '@/providers/auth';
+import { useSettings } from '@/providers/settings';
 import { useToast } from '@/providers/toast';
 
 /** Single avatar with an online dot, or two stacked avatars for groups (FrontDS chat-avatar). */
@@ -335,6 +337,8 @@ export function ConversationInfo({ conv, open, onClose }: { conv: Conversation; 
   const qc = useQueryClient();
   const router = useRouter();
   const toast = useToast();
+  const { user } = useAuth();
+  const { ai } = useSettings();
   const [title, setTitle] = useState(conv.title ?? '');
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -409,6 +413,16 @@ export function ConversationInfo({ conv, open, onClose }: { conv: Conversation; 
               <Text style={{ flex: 1, marginLeft: 12, color: c.foreground, fontSize: 15 }}>Mute messages</Text>
               <Toggle value={conv.muted} onValueChange={(v) => void run(() => patch(`/conversations/${conv.id}`, { muted: v }))} />
             </View>
+            {!conv.isGroup && ai?.autoReply && user?.aiAutoReply && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
+                <Sparkles size={20} color={c.foreground} />
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text style={{ color: c.foreground, fontSize: 15 }}>AI reply when I&apos;m away</Text>
+                  <Text style={{ color: c.mutedFg, fontSize: 12 }}>Only for this chat</Text>
+                </View>
+                <Toggle value={!conv.aiReplyOff} onValueChange={(v) => void run(() => patch(`/conversations/${conv.id}`, { aiReplyOff: !v }))} />
+              </View>
+            )}
             {conv.isGroup && (
               <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 8 }}>
                 <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: c.border, borderRadius: 10, paddingHorizontal: 10 }}>
