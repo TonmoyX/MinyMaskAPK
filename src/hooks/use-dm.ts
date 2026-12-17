@@ -60,7 +60,7 @@ export function useDmRealtime(myId: string | undefined) {
         if (conv ? (conv.isGroup ? prefs.notifyGroups : prefs.notifyPrivate) : true) playMessageAlert(prefs.msgSound, prefs.msgVibrate);
         if (!prefs.inApp) return;
         const body = message.kind === 'heart' ? '❤️' : message.content || (message.media.length ? 'Sent an attachment' : '');
-        toast({ text: `${message.sender.displayName}: ${message.autoReply ? 'AI reply: ' : ''}${body.length > 60 ? `${body.slice(0, 60)}…` : body}`, kind: 'info', action: { label: 'Reply', onPress: () => router.push(`/messages/${conversationId}`) } });
+        toast({ text: `${message.sender.displayName}: ${message.autoReply ? '✨ ' : ''}${body.length > 60 ? `${body.slice(0, 60)}…` : body}`, kind: 'info', action: { label: 'Reply', onPress: () => router.push(`/messages/${conversationId}`) } });
       }
     };
     const onRead = ({ conversationId, userId, lastReadAt }: { conversationId: string; userId: string; lastReadAt: string }) =>

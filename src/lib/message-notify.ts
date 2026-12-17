@@ -42,7 +42,7 @@ export function messagePreview(m: ChatMessage): string {
   const media = m.media[0];
   const label = !media ? '' : media.type === 'audio' ? '🎤 Voice message' : media.type === 'video' ? '🎬 Video' : m.media.length > 1 ? `🖼 ${m.media.length} photos` : '📷 Photo';
   if (m.storyRef) return m.storyRef.action === 'reaction' ? `Reacted to your story${m.content ? `: ${m.content}` : ''}` : `Replied to your story: ${m.content}`;
-  if (m.autoReply) return `AI reply: ${m.content}`;
+  if (m.autoReply) return `✨ ${m.content}`;
   if (m.content) return label && media?.type !== 'audio' ? `${label} · ${m.content}` : m.content;
   return label || 'Sent an attachment';
 }

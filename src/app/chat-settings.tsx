@@ -127,7 +127,7 @@ export default function ChatSettings() {
 
         {ai?.autoReply && section('AI reply', (
           toggle("AI reply when I'm away", "The AI answers one-to-one chats for you, in your style, while you aren't using MinyMask", !!user.aiAutoReply, (v) => save.mutate({ aiAutoReply: v }))
-        ), 'Everyone sees "AI reply" on these messages. It stops when you read or answer the chat, and after a few replies in a row. To write an answer, the recent messages of that one chat go to our AI provider. It can make mistakes. You can turn it off for a single chat in its details.')}
+        ), 'These messages carry a small ✨ next to the time; tapping it says "AI reply". It stops when you read or answer the chat, and after a few replies in a row. To write an answer, the recent messages of that one chat go to our AI provider. It can make mistakes. You can turn it off for a single chat in its details.')}
 
         {section('Privacy', (
           <>

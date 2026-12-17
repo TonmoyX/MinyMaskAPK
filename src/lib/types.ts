@@ -305,7 +305,7 @@ export interface ChatMessage {
   media: Media[];
   unsent: boolean;
   removed: boolean;
-  /** Written by the AI for a sender who was away. Always shown as "AI reply". */
+  /** Written by the AI for a sender who was away. Always shown with a ✨ that says "AI reply". */
   autoReply?: boolean;
   /** Sent anonymously in a group: `sender` is null for everyone except the person who sent it. */
   anonymous?: boolean;

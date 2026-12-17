@@ -13,6 +13,7 @@ import { FeedVideo } from '@/components/video';
 import { TEXT_SIZES, useChatPrefs } from '@/lib/chat-prefs';
 import { useTheme } from '@/lib/theme';
 import type { ChatMessage, Media } from '@/lib/types';
+import { useToast } from '@/providers/toast';
 import { VoicePlayer, formatDuration } from './voice';
 
 export type GroupPos = 'single' | 'first' | 'middle' | 'last';
@@ -66,6 +67,7 @@ interface Props {
 function BubbleInner(p: Props) {
   const { m, mine, pos, myId } = p;
   const { c, bubble, bubbleFg } = useChatColors();
+  const toast = useToast();
   const [burst] = useState(() => new Animated.Value(0));
   const [burstEmoji, setBurstEmoji] = useState<string | null>(null);
   const lastTap = useRef(0);
@@ -115,6 +117,12 @@ function BubbleInner(p: Props) {
 
   const meta = (onMedia = false) => (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 3 }, onMedia && { backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 3 }]}>
+      {m.autoReply && (
+        // Small, but always there: the other person must be able to tell that nobody typed this
+        <Pressable hitSlop={12} accessibilityRole="button" accessibilityLabel="AI reply" onPress={() => toast({ text: mine ? 'AI reply: the AI wrote this while you were away' : 'AI reply: written by AI while they were away', kind: 'info' })}>
+          <Sparkles size={12} color={onMedia ? '#fff' : mine ? sub : c.primary} />
+        </Pressable>
+      )}
       {!!m.editedAt && <Text style={{ fontSize: 11, color: onMedia ? '#fff' : sub }}>edited</Text>}
       <Text style={{ fontSize: 11, color: onMedia ? '#fff' : sub }}>{time}</Text>
       {mine && <Ticks r={p.receipt} onMedia={onMedia} />}
@@ -157,10 +165,6 @@ function BubbleInner(p: Props) {
         )}
         {mine && m.anonymous && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}><VenetianMask size={12} color="rgba(255,255,255,0.8)" /><Text style={{ fontSize: 11, fontWeight: '500', color: 'rgba(255,255,255,0.8)' }}>Sent anonymously</Text></View>
-        )}
-
-        {m.autoReply && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}><Sparkles size={12} color={mine ? 'rgba(255,255,255,0.85)' : c.primary} /><Text style={{ fontSize: 11, fontWeight: '700', color: mine ? 'rgba(255,255,255,0.85)' : c.primary }}>AI reply</Text></View>
         )}
 
         {m.forwardedFrom && (
