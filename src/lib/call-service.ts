@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidNotificationPriority } from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
-import BackgroundService from 'react-native-background-actions';
+import BackgroundService from './background-service';
 import { clearMessageNotification, forgetConversation, notifyMessage, setNotifyUser } from './message-notify';
 import { getChatPrefs } from './chat-prefs';
 import { notifyActivity } from './activity-notify';

@@ -260,6 +260,8 @@ export interface PublicSettings {
   ai?: { enabled: boolean; perDay?: number; images?: boolean; maxImages?: number; voice?: boolean; anonCheck?: boolean; search?: boolean; createImages?: boolean; autoReply?: boolean };
   /** Android app updates published from the admin panel (missing on older APIs) */
   app?: { latestVersionCode: number; latestVersionName: string; minVersionCode: number; apkUrl: string | null; releaseNotes: string };
+  /** The same for the iPhone app */
+  appIos?: { latestBuild: number; latestVersionName: string; minBuild: number; updateUrl: string | null; releaseNotes: string };
 }
 
 // ── Direct messages ──

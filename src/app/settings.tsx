@@ -11,7 +11,7 @@ import { openServiceNoticeSettings, serviceNoticeHidden } from '@/lib/service-no
 import { closeSocket } from '@/lib/socket';
 import { useTheme } from '@/lib/theme';
 import type { FriendsVisibility, SelfUser } from '@/lib/types';
-import { apkUpdate, applyOta, checkOta, currentBuild, currentVersionName, openUpdate, otaLabel, useUpdateState } from '@/lib/app-update';
+import { applyOta, checkOta, currentBuild, currentVersionName, newBuild, openUpdate, otaLabel, useUpdateState } from '@/lib/app-update';
 import { useAuth } from '@/providers/auth';
 import { useSettings } from '@/providers/settings';
 import { useToast } from '@/providers/toast';
@@ -171,13 +171,12 @@ function ServiceNoticeCard() {
 function AboutCard() {
   const { c } = useTheme();
   const toast = useToast();
-  const { app } = useSettings();
   const st = useUpdateState();
-  const apk = apkUpdate(app);
+  const next = newBuild(useSettings());
   const build = currentBuild();
   const ota = otaLabel();
   const check = async () => {
-    if (apk) return openUpdate(apk.apkUrl);
+    if (next) return openUpdate(next.url);
     const r = await checkOta(true);
     if (r === 'ready') applyOta();
     else toast(r === 'error' ? "Couldn't check for updates — try again later" : "You're on the latest version", r === 'error' ? 'error' : 'success');
@@ -189,13 +188,13 @@ function AboutCard() {
         <View style={{ padding: 16, gap: 2 }}>
           <Text style={{ color: c.foreground, fontWeight: '600', fontSize: 15 }}>MinyMask {currentVersionName()}{build ? ` (build ${build})` : ''}</Text>
           {!!ota && <Text style={{ color: c.mutedFg, fontSize: 12 }}>Updated over the air · {ota}</Text>}
-          {!!apk && <Text style={{ color: c.primary, fontSize: 13, marginTop: 4 }}>Version {apk.latestVersionName || `build ${apk.latestVersionCode}`} is available</Text>}
+          {!!next && <Text style={{ color: c.primary, fontSize: 13, marginTop: 4 }}>Version {next.versionName || `build ${next.build}`} is available</Text>}
         </View>
         <Divider />
         <View style={{ padding: 12 }}>
           <Button
-            title={apk ? 'Get the update' : st.otaReady ? 'Restart to update' : 'Check for updates'}
-            variant={apk || st.otaReady ? 'primary' : 'secondary'}
+            title={next ? 'Get the update' : st.otaReady ? 'Restart to update' : 'Check for updates'}
+            variant={next || st.otaReady ? 'primary' : 'secondary'}
             loading={st.checking}
             onPress={() => void check()}
           />

@@ -76,6 +76,10 @@ The first real-device build asks for the Apple login and makes the certificates.
 notifications: without that key no message or call reaches a closed app. Updates over the air:
 `APP_PLATFORM=ios npx eas-cli@latest update --platform ios --channel production`.
 
+**Links.** Admin → Settings → iPhone app holds the install link (the website's "Get the iPhone app" card) and the update
+link with its build number (the prompt in the app). Both must be the App Store or a TestFlight page. The card stays
+hidden until there is a link.
+
 What differs from Android:
 
 - **Calls with the app closed** arrive as a notification that rings for up to 30 seconds, with Answer and Decline (hold
