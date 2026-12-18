@@ -71,7 +71,8 @@ Notifications.setNotificationHandler({
 });
 
 let setupDone: Promise<void> | null = null;
-function setup() {
+/** Channels and the call buttons. Android 13+ shows the permission question only once a channel exists. */
+export function prepareNotifications() {
   if (!setupDone) {
     setupDone = (async () => {
       if (Platform.OS === 'android') {
@@ -95,14 +96,12 @@ function setup() {
 
 let registered: string | null = null;
 
-/** Ask for permission, get this device's Expo push token and hand it to the backend. Safe to call repeatedly. */
+/** Get this device's Expo push token and hand it to the backend. Permission is asked for in lib/setup. Safe to call repeatedly. */
 export async function registerForPush() {
   if (Platform.OS === 'web') return;
   try {
-    await setup(); // channel first: on Android 13+ the permission prompt only appears once a channel exists
-    let { status } = await Notifications.getPermissionsAsync();
-    if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
-    if (status !== 'granted') return;
+    await prepareNotifications();
+    if (!(await Notifications.getPermissionsAsync()).granted) return;
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     if (token === registered) return;

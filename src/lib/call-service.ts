@@ -1,13 +1,13 @@
-import * as IntentLauncher from 'expo-intent-launcher';
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance, AndroidNotificationPriority } from 'expo-notifications';
-import * as SecureStore from 'expo-secure-store';
-import { Alert, AppState, Linking, Platform } from 'react-native';
+import { AndroidNotificationPriority } from 'expo-notifications';
+import { AppState, Platform } from 'react-native';
 import BackgroundService from 'react-native-background-actions';
 import { clearMessageNotification, forgetConversation, notifyMessage, setNotifyUser } from './message-notify';
 import { getChatPrefs } from './chat-prefs';
 import { notifyActivity } from './activity-notify';
 import { CALL_CATEGORY, dismissCallNotifications, notificationChannel, registerForPush } from './push';
+import { SERVICE_NOTICE_TITLE } from './service-notice';
+import { setupFinished } from './setup';
 import { getSocket } from './socket';
 import CallNotify from '../../modules/call-notify';
 
@@ -24,11 +24,6 @@ import CallNotify from '../../modules/call-notify';
  *
  * Android only lets a foreground service start while the app is on screen, so it's started at sign-in / app open.
  */
-const BATTERY_ASKED_KEY = 'ds_battery_asked';
-const FULL_SCREEN_ASKED_KEY = 'ds_fullscreen_asked';
-const NOTICE_ASKED_KEY = 'ds_service_notice_asked';
-/** The channel react-native-background-actions posts the service's own notification on; nothing else uses it. */
-const SERVICE_CHANNEL = 'RN_BACKGROUND_ACTIONS_CHANNEL';
 
 interface IncomingCall {
   callId: string;
@@ -133,73 +128,6 @@ async function task() {
   }
 }
 
-/** Ask once to be exempt from battery optimisation — otherwise Doze cuts the connection when the screen is off. */
-/** Each ask returns true when it put something on the screen. */
-async function askBatteryExemption() {
-  try {
-    if (await SecureStore.getItemAsync(BATTERY_ASKED_KEY)) return false;
-    await SecureStore.setItemAsync(BATTERY_ASKED_KEY, '1');
-    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, { data: 'package:com.minymask.app' });
-    return true;
-  } catch {
-    return false; // some phones don't offer this screen
-  }
-}
-
-/**
- * Android 14+: the full-screen call screen (ringing over the lock screen) needs "Full screen notifications", which a
- * phone may have off. Ask once; without it a locked phone only shows the call notification.
- */
-async function askFullScreenCalls() {
-  try {
-    if (!CallNotify || CallNotify.canUseFullScreenIntent()) return false;
-    if (await SecureStore.getItemAsync(FULL_SCREEN_ASKED_KEY)) return false;
-    await SecureStore.setItemAsync(FULL_SCREEN_ASKED_KEY, '1');
-    Alert.alert(
-      'Show calls on the lock screen',
-      'Allow full-screen notifications so incoming calls appear on your screen even when the phone is locked.',
-      [{ text: 'Not now', style: 'cancel' }, { text: 'Allow', onPress: () => CallNotify?.openFullScreenIntentSettings() }],
-    );
-    return true;
-  } catch {
-    return false; // not available on this phone
-  }
-}
-
-/**
- * The service's permanent "Ready for calls and messages" notification. Android makes every app with a background service
- * show one, and an app can't hide it itself (it raises the channel's importance again): only the person can, by switching
- * this one channel off. The service keeps running, and calls and messages have channels of their own.
- * `null`: no such notification here (web, or the service hasn't run yet).
- */
-export async function serviceNoticeHidden(): Promise<boolean | null> {
-  if (Platform.OS !== 'android') return null;
-  const channel = await Notifications.getNotificationChannelAsync(SERVICE_CHANNEL).catch(() => null);
-  return channel ? channel.importance === AndroidImportance.NONE : null;
-}
-
-/** Opens that channel's switch in the phone's settings; resolves when the person comes back. */
-export async function openServiceNoticeSettings() {
-  await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.CHANNEL_NOTIFICATION_SETTINGS, {
-    extra: { 'android.provider.extra.APP_PACKAGE': 'com.minymask.app', 'android.provider.extra.CHANNEL_ID': SERVICE_CHANNEL },
-  }).catch(() => Linking.openSettings());
-}
-
-/** Offer it once; afterwards it's in Settings → Notifications. */
-async function askHideNotice() {
-  try {
-    if ((await serviceNoticeHidden()) !== false || (await SecureStore.getItemAsync(NOTICE_ASKED_KEY))) return;
-    await SecureStore.setItemAsync(NOTICE_ASKED_KEY, '1');
-    Alert.alert(
-      'Hide the “Ready for calls” notification?',
-      'On the next screen, switch this notification off. Calls and messages will still arrive.',
-      [{ text: 'Not now', style: 'cancel' }, { text: 'Continue', onPress: () => void openServiceNoticeSettings() }],
-    );
-  } catch {
-    // it stays in Settings
-  }
-}
-
 /** True while the background service (and its message / call listeners) is running. */
 export const callServiceRunning = () => Platform.OS === 'android' && BackgroundService.isRunning();
 
@@ -210,18 +138,17 @@ export async function startCallService(userId?: string) {
   if (AppState.currentState !== 'active') return; // Android 12+ refuses to start it from the background
   starting = true;
   try {
-    await registerForPush(); // creates the call channel + asks for notification permission (needed for the ring)
+    await setupFinished; // the first-open questions (notifications, battery…) come before the service
+    await registerForPush(); // creates the call channel
     await BackgroundService.start(task, {
       taskName: 'MinyMaskCalls',
-      taskTitle: 'Ready for calls and messages', // also the channel's name in the phone's settings
-      taskDesc: 'You can hide this in MinyMask → Settings',
+      taskTitle: SERVICE_NOTICE_TITLE,
+      taskDesc: 'Tap to switch this notification off',
       taskIcon: { name: 'ic_launcher', type: 'mipmap' },
       color: '#7c6cf0',
-      linkingURI: 'minymask://',
+      linkingURI: 'minymask://settings?notice=off', // straight to its switch (app/settings)
       foregroundServiceType: ['specialUse'],
     });
-    // One question at a time: the next one waits for the next start
-    if (!(await askBatteryExemption()) && !(await askFullScreenCalls())) void askHideNotice();
   } catch {
     // refused (background start, missing permission) — calls still ring while the app is open
   } finally {

@@ -136,17 +136,22 @@ function Hand({ side, color, shade }: { side: 'left' | 'right'; color: string; s
 }
 
 /** The same person, with and without a name: the two halves of one card, which move on together (same texts as the website). */
+/** Both posts of a pair (two short lines, so no post leaves an empty one), then loves, comments and shares of each. */
 const POSTS = [
-  ['First week at the new job. Loving it!', 'Honestly? I cried in the office bathroom today.', '1K', '5K'],
-  ['Best weekend with my friends!', 'I felt alone in that whole crowd.', '3K', '9K'],
-  ["Yes, I'm totally fine, thanks!", "I'm not fine. It helps to say it here.", '2K', '12K'],
+  [['First week at work,', 'loving it!'], ['I cried in the', 'office today.'], ['1M', '12K', '3K'], ['5M', '48K', '9K']],
+  [['Best weekend', 'with my friends!'], ['I felt alone in', 'that crowd.'], ['3M', '30K', '8K'], ['9M', '95K', '7K']],
+  [["I'm totally fine,", 'thanks!'], ["I'm not fine.", 'I say it here.'], ['2M', '24K', '5K'], ['8M', '60K', '9K']],
 ] as const;
 
 const UNDER = 24;
 function Sample({ anon, turn }: { anon?: boolean; turn: number }) {
   const { c } = useTheme();
+  const { width } = useWindowDimensions(); // smallest phones: no room for shares beside the character's head
   const ink = anon ? '#eafff7' : '#17133a';
-  const post = POSTS[turn % POSTS.length]!;
+  const at = turn % POSTS.length;
+  const post = POSTS[at]!;
+  const [loves, comments, shares] = post[anon ? 3 : 2];
+  const [taps, setTaps] = useState<number[]>(POSTS.map(() => 0)); // per post
   const [pop] = useState(() => new Animated.Value(1));
   const [say] = useState(() => new Animated.Value(1));
   useEffect(() => {
@@ -155,6 +160,7 @@ function Sample({ anon, turn }: { anon?: boolean; turn: number }) {
     Animated.timing(say, { toValue: 1, duration: 450, delay: anon ? 220 : 0, useNativeDriver: native }).start();
   }, [anon, say, turn]);
   const like = () => {
+    setTaps((t) => t.map((n, i) => (i === at ? n + 1 : n)));
     pop.setValue(0.6);
     Animated.spring(pop, { toValue: 1, speed: 20, bounciness: 18, useNativeDriver: native }).start();
   };
@@ -175,17 +181,21 @@ function Sample({ anon, turn }: { anon?: boolean; turn: number }) {
           <Text numberOfLines={1} style={{ color: ink, opacity: 0.6, fontSize: 10.5 }}>{anon ? 'No name, no profile' : '@somaya___19'}</Text>
         </View>
       </View>
-      <Animated.Text numberOfLines={2} style={{ color: ink, fontSize: 12.5, lineHeight: 17, height: 34, marginTop: 6, opacity: say }}>{post[anon ? 1 : 0]}</Animated.Text>
+      <Animated.Text numberOfLines={2} style={{ color: ink, fontSize: 12.5, lineHeight: 17, height: 34, marginTop: 6, opacity: say }}>{post[anon ? 1 : 0].join('\n')}</Animated.Text>
       {/* On the dark side from the right: clear of the character's head */}
-      <View style={{ flexDirection: anon ? 'row-reverse' : 'row', alignItems: 'center', gap: 14, marginTop: 6 }}>
+      <View style={{ flexDirection: anon ? 'row-reverse' : 'row', alignItems: 'center', gap: 7, marginTop: 4 }}>
         <Pressable onPress={like} hitSlop={10}>
-          <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, transform: [{ scale: pop }] }}>
-            <Heart size={15} color={anon ? '#22d3a0' : '#ff4d6d'} fill={anon ? '#22d3a0' : '#ff4d6d'} />
-            <Text style={{ color: anon ? '#22d3a0' : '#ff4d6d', fontSize: 12, fontWeight: '800' }}>{post[anon ? 3 : 2]}</Text>
+          <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, transform: [{ scale: pop }] }}>
+            <Heart size={13} color={anon ? '#22d3a0' : '#ff4d6d'} fill={anon ? '#22d3a0' : '#ff4d6d'} />
+            <Text style={{ color: anon ? '#22d3a0' : '#ff4d6d', fontSize: 11, fontWeight: '800' }}>{loves}{taps[at]! > 0 && <Text style={{ fontSize: 9.5 }}> +{taps[at]}</Text>}</Text>
           </Animated.View>
         </Pressable>
-        <MessageCircle size={15} color={ink} opacity={0.55} />
-        <Send size={15} color={ink} opacity={0.55} />
+        {([[MessageCircle, comments], [Send, shares]] as const).slice(0, width < 350 ? 1 : 2).map(([Icon, n]) => (
+          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, opacity: 0.6 }}>
+            <Icon size={12} color={ink} />
+            <Text style={{ color: ink, fontSize: 10.5, fontWeight: '600' }}>{n}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );

@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BellOff, ChevronRight, ExternalLink, MessageCircle } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, AppState, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { BackBar } from '@/components/top-bar';
 import { VerificationCard } from '@/components/verification-card';
 import { Button, Card, Divider, Input, Sheet, Toggle } from '@/components/ui';
 import { clearTokens, del, errorMessage, put, SITE_URL } from '@/lib/api';
-import { openServiceNoticeSettings, serviceNoticeHidden } from '@/lib/call-service';
+import { openServiceNoticeSettings, serviceNoticeHidden } from '@/lib/service-notice';
 import { closeSocket } from '@/lib/socket';
 import { useTheme } from '@/lib/theme';
 import type { FriendsVisibility, SelfUser } from '@/lib/types';
@@ -132,7 +132,7 @@ export default function Settings() {
   );
 }
 
-/** Android: switch off the permanent "Ready for calls and messages" notification (call-service.ts explains why it takes a tap). */
+/** Android: switch off the permanent "Ready for calls and messages" notification (lib/service-notice explains why it takes a tap). A tap on that notification lands here and opens the switch. */
 function ServiceNoticeCard() {
   const { c } = useTheme();
   const [hidden, setHidden] = useState<boolean | null>(null);
@@ -142,6 +142,13 @@ function ServiceNoticeCard() {
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
     return () => sub.remove();
   }, [check]);
+  const router = useRouter();
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
+  useEffect(() => {
+    if (notice !== 'off') return;
+    router.setParams({ notice: undefined });
+    void openServiceNoticeSettings().then(check);
+  }, [notice, router, check]);
   if (hidden === null) return null;
   return (
     <>

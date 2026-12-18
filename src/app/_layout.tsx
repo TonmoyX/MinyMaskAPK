@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MaintenanceScreen } from '@/components/maintenance';
 import { OfflineBar } from '@/components/offline-bar';
+import { SetupScreen, useSetup } from '@/components/setup-screen';
 import { ForcedUpdateScreen, UpdatePrompt, useForcedUpdate } from '@/components/update-prompt';
 import { SuspendedScreen } from '@/components/suspended';
 import { ApiError } from '@/lib/api';
@@ -74,17 +75,20 @@ function Root() {
   const { features } = useSettings();
   const [staffLogin, setStaffLogin] = useState(false);
   const forcedUpdate = useForcedUpdate();
+  const setup = useSetup();
   useDmRealtime(user?.id);
   useSettingsSync();
+
+  const ready = !loading && !!setup.steps;
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(c.background).catch(() => {});
   }, [c.background]);
   useEffect(() => {
-    if (!loading) void SplashScreen.hideAsync().catch(() => {});
-  }, [loading]);
+    if (ready) void SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
-  if (loading) return null;
+  if (!ready) return null;
   if (suspended) return <SuspendedScreen />;
   // Maintenance: everyone but staff gets the maintenance screen (logged-out visitors may still open the sign-in for staff)
   const isStaff = !!user && user.role !== 'user';
@@ -93,6 +97,9 @@ function Root() {
   }
   // This build is older than the minimum the admin requires → update first
   if (forcedUpdate) return <ForcedUpdateScreen update={forcedUpdate} />;
+
+  // First open after installing (or something still missing): ask for every permission in one go
+  if (setup.steps?.length) return <SetupScreen steps={setup.steps} onClose={setup.close} />;
 
   return (
     <>
