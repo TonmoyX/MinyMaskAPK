@@ -42,3 +42,6 @@ yarn-error.*
 
 # env files (never commit)
 .env
+
+# Firebase app config: only for builds (see .easignore). Download it again from the Firebase console.
+google-services.json

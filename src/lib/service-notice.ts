@@ -2,6 +2,7 @@ import * as IntentLauncher from 'expo-intent-launcher';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
+import { pushBuild } from './push-build';
 
 /**
  * The service's permanent "Ready for calls and messages" notification (call-service). Android makes every app with a
@@ -14,9 +15,9 @@ import { Linking, Platform } from 'react-native';
 const SERVICE_CHANNEL = 'RN_BACKGROUND_ACTIONS_CHANNEL';
 export const SERVICE_NOTICE_TITLE = 'Ready for calls and messages'; // also the channel's name in the phone's settings
 
-/** `null`: no such notification here (web, or the service hasn't run yet). */
+/** `null`: no such notification here (web, builds with Firebase, or the service hasn't run yet). */
 export async function serviceNoticeHidden(): Promise<boolean | null> {
-  if (Platform.OS !== 'android') return null;
+  if (Platform.OS !== 'android' || pushBuild) return null;
   const channel = await Notifications.getNotificationChannelAsync(SERVICE_CHANNEL).catch(() => null);
   return channel ? channel.importance === AndroidImportance.NONE : null;
 }

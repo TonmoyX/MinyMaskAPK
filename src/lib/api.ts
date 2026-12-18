@@ -121,7 +121,7 @@ async function refreshSession(): Promise<RefreshResult> {
       return r.status === 401 && data?.error ? 'invalid' : 'unreachable';
     })
     .catch((): RefreshResult => 'unreachable')
-    .finally(() => setTimeout(() => (refreshing = null), 0));
+    .finally(() => { refreshing = null; }); // not in a timer: those don't run while a push is handled in the background
   return refreshing;
 }
 

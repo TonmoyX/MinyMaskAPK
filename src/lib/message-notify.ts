@@ -8,7 +8,7 @@ import type { ChatMessage, Conversation } from './types';
 
 /**
  * Phone notifications for new messages while the app is in the background, swiped away or the screen is off
- * (the "Ready for calls" service keeps the socket alive — see call-service). One notification per chat, like
+ * (told by a push, see push-task; in builds without Firebase by the background service, see call-service). One notification per chat, like
  * Telegram: the sender's name as the title and the latest lines as the body, updated in place as more arrive.
  * Respects muted chats and Chat settings → Notifications.
  */
@@ -62,6 +62,24 @@ export async function notifyMessage({ conversationId, message: m }: { conversati
   const line = clip(messagePreview(m));
   const lines = [...(stacks.get(conversationId) ?? []), info.isGroup ? `${sender}: ${line}` : line].slice(-6);
   stacks.set(conversationId, lines);
+  await show(conversationId, info, sender, lines);
+}
+
+/** After a push: everything unread in that chat, as the server has it now (the app may have been closed in between). */
+export async function notifyWaiting(c: Conversation, messages: ChatMessage[]) {
+  if (Platform.OS === 'web' || AppState.currentState === 'active' || !messages.length) return;
+  const info: ConvInfo = { isGroup: c.isGroup, title: c.title, muted: c.muted, pending: c.status === 'pending', at: Date.now() };
+  convCache.set(c.id, info);
+  const prefs = getChatPrefs();
+  if (info.muted || (info.isGroup ? !prefs.notifyGroups : !prefs.notifyPrivate)) return;
+  const who = (m: ChatMessage) => m.sender?.displayName ?? 'Anonymous';
+  const lines = messages.map((m) => { const line = clip(messagePreview(m)); return info.isGroup ? `${who(m)}: ${line}` : line; });
+  stacks.set(c.id, lines);
+  await show(c.id, info, who(messages[messages.length - 1]), lines);
+}
+
+async function show(conversationId: string, info: ConvInfo, sender: string, lines: string[]) {
+  const prefs = getChatPrefs();
   const count = lines.length;
 
   let title: string;

@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { io, type Socket } from 'socket.io-client';
 import { API_URL, freshAccessToken } from './api';
+import { pushBuild } from './push-build';
 
 let socket: Socket | null = null;
 
@@ -18,7 +19,31 @@ function reportActive(always = false) {
   reported = active;
   socket.emit('app:active', active);
 }
-AppState.addEventListener('change', (s) => { if (s === 'active') lastTouch = Date.now(); reportActive(true); });
+/** This phone's push token, once the server has it: from then on pushes reach it whenever it isn't connected. */
+let device: string | null = null;
+export function setPushDevice(token: string | null) {
+  device = token;
+  if (token && socket?.connected) socket.emit('app:device', token);
+}
+
+let onCall = false;
+/** Off screen the connection closes (pushes take over), except during a call. */
+function restInBackground() {
+  if (pushBuild && device && !onCall && AppState.currentState !== 'active') socket?.disconnect();
+}
+export function setOnCall(on: boolean) {
+  onCall = on;
+  if (!on) restInBackground();
+}
+
+AppState.addEventListener('change', (s) => {
+  if (s === 'active') {
+    lastTouch = Date.now();
+    if (socket && !socket.connected) socket.connect();
+  }
+  reportActive(true);
+  restInBackground();
+});
 setInterval(() => reportActive(), 10_000);
 /** Any touch in the app (see the root layout). */
 export function noteTouch() {
@@ -40,7 +65,10 @@ export function getSocket(): Socket {
       // refreshed before every (re)connect — see freshAccessToken
       auth: (cb) => void freshAccessToken().then((token) => cb({ token: token ?? '' }), () => cb({ token: '' })),
     });
-    socket.on('connect', () => reportActive(true));
+    socket.on('connect', () => {
+      if (device) socket?.emit('app:device', device);
+      reportActive(true);
+    });
   }
   return socket;
 }

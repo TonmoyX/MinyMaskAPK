@@ -9,8 +9,8 @@ import type { Notification } from './types';
 
 /**
  * Phone notifications for activity — likes, comments, replies, shares, tags, friend requests — while the app is in
- * the background or swiped away (the "Ready for calls" service keeps the socket alive, see call-service). When the
- * app has no connection at all, the server sends the same thing as a push (BackendDS notification.service).
+ * the background or swiped away (told by a push, see push-task; in builds without Firebase by the background service,
+ * see call-service).
  */
 export interface ActivityPushData {
   type: 'notification';

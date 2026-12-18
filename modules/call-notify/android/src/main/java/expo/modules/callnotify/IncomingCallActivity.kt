@@ -41,8 +41,8 @@ class IncomingCallActivity : Activity() {
   }
 
   private var callId = ""
-  private var conversationId: String? = null
   private var kind = "audio"
+  private var group = false
   private val handler = Handler(Looper.getMainLooper())
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,8 +83,8 @@ class IncomingCallActivity : Activity() {
       return
     }
     callId = id
-    conversationId = i.getStringExtra(CallNotifier.EXTRA_CONVERSATION_ID)
     kind = i.getStringExtra(CallNotifier.EXTRA_KIND) ?: "audio"
+    group = i.getBooleanExtra(CallNotifier.EXTRA_GROUP, false)
     val name = i.getStringExtra(CallNotifier.EXTRA_NAME)?.ifBlank { null } ?: "MinyMask"
     current = WeakReference(this)
     setContentView(buildUi(name, i.getStringExtra(CallNotifier.EXTRA_AVATAR)))
@@ -141,7 +141,7 @@ class IncomingCallActivity : Activity() {
       rightMargin = dp(24)
     })
     top.addView(TextView(this).apply {
-      text = if (kind == "video") "Incoming video call…" else "Incoming voice call…"
+      text = CallNotifier.label(kind, group) + "…"
       setTextColor(Color.argb(205, 255, 255, 255))
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
       gravity = Gravity.CENTER
@@ -216,22 +216,13 @@ class IncomingCallActivity : Activity() {
   }
 
   private fun decline() {
-    CallNotifier.cancel(this, callId)
-    CallNotifier.dispatch(mapOf("action" to "decline", "callId" to callId, "conversationId" to conversationId, "kind" to kind))
+    CallNotifier.decline(applicationContext, intent) {}
     finishAndRemoveTask()
   }
 
   private fun accept() {
     CallNotifier.cancel(this, callId)
-    val launch = packageManager.getLaunchIntentForPackage(packageName)
-    if (launch != null) {
-      launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-      launch.putExtra(CallNotifier.EXTRA_ACTION, "accept")
-      launch.putExtra(CallNotifier.EXTRA_CALL_ID, callId)
-      launch.putExtra(CallNotifier.EXTRA_CONVERSATION_ID, conversationId)
-      launch.putExtra(CallNotifier.EXTRA_KIND, kind)
-      startActivity(launch)
-    }
+    CallNotifier.acceptIntent(this, intent)?.let { startActivity(it) }
     finishAndRemoveTask()
   }
 }

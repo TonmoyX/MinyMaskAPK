@@ -7,11 +7,13 @@ import { Alert, AppState, Platform } from 'react-native';
 import CallNotify from '../../modules/call-notify';
 import { openServiceNoticeSettings, prepareServiceNotice, serviceNoticeHidden } from './service-notice';
 import { prepareNotifications } from './push';
+import { pushBuild } from './push-build';
 
 /**
  * First open after installing: one screen (components/setup-screen) that asks for everything the app needs, one after
- * another, instead of a surprise in the middle of a call. Only what's still missing is listed. The background service
- * waits for this (`setupFinished`), so two questions are never on the screen at once.
+ * another, instead of a surprise in the middle of a call. Only what's still missing is listed. Registering for pushes
+ * waits for this (`setupFinished`). Battery and "Ready for calls" are only asked in older builds, which need a
+ * background service (push-build).
  */
 export type SetupStep = 'notifications' | 'microphone' | 'camera' | 'battery' | 'lockscreen' | 'notice';
 
@@ -37,8 +39,8 @@ export async function missingSteps(): Promise<SetupStep[]> {
       granted(Notifications.getPermissionsAsync()),
       granted(getRecordingPermissionsAsync()),
       granted(ImagePicker.getCameraPermissionsAsync()),
-      android ? SecureStore.getItemAsync(BATTERY_ASKED_KEY) : '1',
-      android && Number(Platform.Version) >= 26 ? serviceNoticeHidden() : true,
+      android && !pushBuild ? SecureStore.getItemAsync(BATTERY_ASKED_KEY) : '1',
+      android && !pushBuild && Number(Platform.Version) >= 26 ? serviceNoticeHidden() : true,
     ]);
     const steps: SetupStep[] = [];
     if (!notifications) steps.push('notifications');

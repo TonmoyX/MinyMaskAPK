@@ -61,6 +61,12 @@ export function setChatPrefs(patch: Partial<ChatPrefs>) {
   listeners.forEach((l) => l());
 }
 
+/** Calls back whenever a preference changes. */
+export function onChatPrefs(fn: () => void) {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
+}
+
 export function useChatPrefs(): ChatPrefs {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => prefs, () => prefs);
 }

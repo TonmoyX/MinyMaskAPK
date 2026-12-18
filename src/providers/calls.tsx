@@ -6,12 +6,12 @@ import { iceServers } from '@/lib/ice';
 import { getChatPrefs } from '@/lib/chat-prefs';
 import { startRingtone } from '@/lib/sounds';
 import { rtc } from '@/lib/rtc';
-import { getSocket } from '@/lib/socket';
+import { getSocket, setOnCall } from '@/lib/socket';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { ACCEPT_ACTION, DECLINE_ACTION, dismissCallNotifications, isCallPush, isMessagePush } from '@/lib/push';
-import { callServiceRunning } from '@/lib/call-service';
-import CallNotify from '../../modules/call-notify';
+import { callServiceRunning, holdCall } from '@/lib/call-service';
+import CallNotify, { type CallAction } from '../../modules/call-notify';
 import { useAuth } from './auth';
 import { useToast } from './toast';
 
@@ -526,6 +526,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
       void iceServers();
       updateCall({ callId: p.callId, conversationId: p.conversationId, peer: p.from, kind: p.kind, direction: 'in' });
       setPhaseBoth('incoming');
+      // Opened while the phone was ringing from a push → the app's own ring takes over
+      if (AppState.currentState === 'active') CallNotify?.cancelIncomingCall(p.callId);
       // Off screen with the background service on → the phone-style call notification rings (call-service); the app's
       // own ringtone starts once it's opened (see "Back in the app" below), so it never rings twice
       if (AppState.currentState === 'active' || !CallNotify || !callServiceRunning()) startInAppRing();
@@ -683,9 +685,13 @@ export function CallProvider({ children }: { children: ReactNode }) {
     };
     // Phone-style call notification (native): Decline is handled by call-service while the app is closed; here the
     // app is open (or was opened by the tap) → Answer / open. The tap that cold-started the app is waiting for us.
-    const nativeSub = CallNotify?.addListener('onCallAction', (a) => { if (a.action !== 'decline') onCallTap(a.callId, a.action); });
+    const onNativeTap = (a: CallAction) => {
+      if (a.group) { if (a.action === 'accept') joinGroup(a.callId, a.conversationId ?? '', a.name || 'Group call', a.kind ?? 'audio'); }
+      else onCallTap(a.callId, a.action);
+    };
+    const nativeSub = CallNotify?.addListener('onCallAction', (a) => { if (a.action !== 'decline') onNativeTap(a); });
     const launchTap = CallNotify?.takePendingAction();
-    if (launchTap) onCallTap(launchTap.callId, launchTap.action);
+    if (launchTap) onNativeTap(launchTap);
     // App (re)opened while a call is still ringing for me (e.g. it was swiped away) → show the ringing banner again
     getSocket().emit('call:resync');
     const sub = Notifications.addNotificationResponseReceivedListener(handle);
@@ -698,7 +704,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {});
     return () => { sub.remove(); nativeSub?.remove(); };
-  }, [user]);
+  }, [user, joinGroup]);
   // Back in the app: drop stale "Incoming call" notifications (keep the one still ringing, if any). A call still
   // ringing moves from the phone-style notification to the in-app call screen and its ringtone.
   useEffect(() => {
@@ -722,6 +728,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!inCall) void CallNotify?.setShowOverLockScreen(false).catch(() => {});
   }, [inCall]);
+
+  // Builds with Firebase: stay connected in the background only for a call, and hold on to the microphone during it
+  const connectedCall = (phase !== 'idle' && phase !== 'ended') || !!active || !!ring;
+  useEffect(() => { setOnCall(connectedCall); }, [connectedCall]);
+  const micInUse = !!localStream || !!gLocal;
+  useEffect(() => { void holdCall(micInUse); }, [micInUse]);
 
   // Ringing out but the server never says how it ended (e.g. it restarted) → stop after a minute
   useEffect(() => {

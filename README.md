@@ -59,9 +59,7 @@ The `production` profile is the store version. Its channel (`production`) tells 
    - **Child safety standards:** Google asks social apps for a public page with them and a contact address.
    - **App access:** a test account for Google's reviewers.
 6. Declare the sensitive permissions under App content: full-screen intent (incoming calls), media projection
-   (screen sharing in calls), and the `specialUse` service with the battery exemption (calls while the app is closed).
-   Google expects calls and messages to arrive through Firebase instead of the last two; move to Firebase before
-   applying for production.
+   (screen sharing in calls), and the `microphone` foreground service (a call goes on when you leave the app).
 
 ## Versioning
 
@@ -93,7 +91,16 @@ ship a feature release.
 **Calls need a real build.** Expo Go doesn't include WebRTC, so calls only work in an EAS build
 (`npm run build:apk`, or `npx eas-cli@latest build --profile development` for a dev client) and in the web preview.
 
-**Not in the app yet:** push notifications (`expo-notifications`).
+## Calls and messages while the app is closed (Firebase)
+
+- `google-services.json` (Firebase console → Project settings → Your apps → `com.minymask.app`) must be in this folder
+  when you build. It is kept out of git; `.easignore` lets EAS Build take it along. The matching service-account key is
+  stored on Expo (`npx eas-cli@latest credentials -p android` → Push Notifications FCM V1), never here.
+- **Calls** ring natively, without starting the app: `modules/call-notify` (`CallPush.kt`).
+- **Messages and activity** wake `src/lib/push-task.ts`, which gets the text from our own server.
+- There is no permanent service or "Ready for calls" notification. Only builds made before Firebase still use one
+  (`src/lib/push-build.ts` tells them apart).
+- Phones without Google Play services only ring while the app is open.
 
 ## Rules for this project
 

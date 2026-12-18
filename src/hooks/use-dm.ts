@@ -98,9 +98,16 @@ export function useDmRealtime(myId: string | undefined) {
         if (qc.getQueryData<TypingMap>(typingKey)?.[conversationId]?.[userId] === at) setTyping(conversationId, userId, null);
       }, 6000);
     };
+    // Back after a break (the app was in the background): fetch what came in meanwhile
+    let connected = s.connected;
+    const onConnect = () => {
+      if (connected) { void qc.invalidateQueries({ queryKey: ['dm'] }); void qc.invalidateQueries({ queryKey: ['notifications'] }); }
+      connected = true;
+    };
     const onBlock = () => { void qc.invalidateQueries({ queryKey: ['dm'] }); void qc.invalidateQueries({ queryKey: ['profile'] }); };
 
     const handlers: [string, (...a: never[]) => void][] = [
+      ['connect', onConnect],
       ['dm:message', onMessage], ['dm:read', onRead], ['dm:delivered', onDelivered], ['dm:reaction', onReaction], ['dm:unsend', onUnsend], ['dm:conversation', onConversation],
       ['dm:unread', refreshLists], ['dm:block', onBlock], ['dm:edit', onEdit], ['dm:hidden', onHidden], ['dm:deleted', onDeleted],
       ['dm:typing', onTyping], ['user:presence', onPresence],

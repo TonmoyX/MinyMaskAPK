@@ -83,8 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (u) { setSuspended(false); reconnectSocket(); }
   }, []);
 
-  // Signed in → keep a "ready for calls" connection in the background (Android) and register for push.
-  // Re-checked whenever the app comes back on screen, in case the system stopped the service.
+  // Signed in → register for pushes (older Android builds: keep a "ready for calls" connection in the background).
+  // Re-checked whenever the app comes back on screen: notifications may be allowed by now, or the service stopped.
   useEffect(() => {
     if (!user) return;
     void startCallService(user.id);
@@ -95,8 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = useCallback(async () => {
-    await stopCallService();
     await unregisterPush(); // before the session goes, so the server stops ringing this phone
+    await stopCallService();
     const refreshToken = currentRefreshToken();
     await post('/auth/logout', { refreshToken }).catch(() => {});
     await clearTokens();

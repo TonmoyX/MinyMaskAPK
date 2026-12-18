@@ -10,6 +10,8 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import org.json.JSONException
+import org.json.JSONObject
 
 class CallNotifyModule : Module() {
   private val context: Context
@@ -30,6 +32,16 @@ class CallNotifyModule : Module() {
 
     Function("showIncomingCall") { callId: String, conversationId: String, kind: String, name: String, avatarUrl: String, sound: Boolean, vibrate: Boolean ->
       CallNotifier.show(context, callId, conversationId, kind, name, avatarUrl, sound, vibrate)
+    }
+
+    /** Signed in: ring calls that arrive as a push, with these settings (Chat settings → Calls). Off at sign-out. */
+    Function("configure") { on: Boolean, apiUrl: String, sound: Boolean, vibrate: Boolean ->
+      CallPush.configure(context, on, apiUrl, sound, vibrate)
+    }
+
+    /** A call push that reached JS after all (normally CallPushReceiver has taken it): its `data` as JSON. */
+    Function("handlePush") { json: String ->
+      try { CallPush.handle(context, JSONObject(json)) } catch (_: JSONException) { false }
     }
 
     Function("cancelIncomingCall") { callId: String ->

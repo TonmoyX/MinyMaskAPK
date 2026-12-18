@@ -4,18 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/** "Decline" on the call notification: stop ringing without opening the app; JS tells the server. */
+/** "Decline" on the call notification: stop ringing without opening the app and tell the server (see CallNotifier.decline). */
 class CallActionReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    val callId = intent.getStringExtra(CallNotifier.EXTRA_CALL_ID) ?: return
-    CallNotifier.cancel(context, callId)
-    CallNotifier.dispatch(
-      mapOf(
-        "action" to "decline",
-        "callId" to callId,
-        "conversationId" to intent.getStringExtra(CallNotifier.EXTRA_CONVERSATION_ID),
-        "kind" to intent.getStringExtra(CallNotifier.EXTRA_KIND),
-      ),
-    )
+    val pending = goAsync() // keeps the process alive for the request
+    CallNotifier.decline(context.applicationContext, intent) { pending.finish() }
   }
 }

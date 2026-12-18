@@ -1,13 +1,12 @@
-// Config plugin: declares the background "ready for calls" service (react-native-background-actions) as a
-// specialUse foreground service, required on Android 14+, and adds the permissions it needs. Keeps the socket
-// connected while the app is in the background or swiped away, so incoming calls ring without Firebase.
+// Config plugin: declares the foreground service that runs while a call lasts (react-native-background-actions, see
+// lib/call-service holdCall), so the microphone keeps working when the person leaves the app. Android 14+ requires the
+// type and its permission. Incoming calls and messages don't need a service: they arrive through Firebase.
 const { AndroidConfig, withAndroidManifest } = require('expo/config-plugins');
 
 const SERVICE = 'com.asterinet.react.bgactions.RNBackgroundActionsTask';
 const PERMISSIONS = [
   'android.permission.FOREGROUND_SERVICE',
-  'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
-  'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+  'android.permission.FOREGROUND_SERVICE_MICROPHONE',
   'android.permission.POST_NOTIFICATIONS',
 ];
 
@@ -22,11 +21,8 @@ module.exports = function withCallService(config) {
       svc = { $: { 'android:name': SERVICE } };
       app.service.push(svc);
     }
-    svc.$['android:foregroundServiceType'] = 'specialUse';
+    svc.$['android:foregroundServiceType'] = 'microphone';
     svc.$['android:exported'] = 'false';
-    svc.property = [
-      { $: { 'android:name': 'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE', 'android:value': 'Keeps a live connection so incoming voice/video calls can ring' } },
-    ];
     return cfg;
   });
 };

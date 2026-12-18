@@ -2,16 +2,21 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { AndroidAudioUsage, AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
-import { del, post } from './api';
+import CallNotify from '../../modules/call-notify';
+import { API_URL, del, post } from './api';
+import { getChatPrefs, onChatPrefs } from './chat-prefs';
+import { pushBuild } from './push-build';
+import { setPushDevice } from './socket';
 
 /**
  * Notifications — ring incoming calls and show new messages when the app is in the background, closed, or the screen
- * is off (posted locally by the background service, see call-service / message-notify).
- * The backend sends the push (via Expo's push service) at the same moment it rings over the socket; while the app is
- * open the socket rings in-app and the push banner is suppressed.
+ * is off. The backend sends a push (Expo's push service → Firebase) to every phone that isn't connected:
+ *  - calls ring natively, without the app (modules/call-notify CallPush);
+ *  - messages and activity wake lib/push-task, which fetches the text and posts the notification.
+ * While the app is open it all comes over the socket instead.
  *
- * Android delivery needs Firebase (FCM) credentials on the EAS project + google-services.json in the build. Without
- * them getExpoPushTokenAsync rejects — we just skip registration, everything else keeps working.
+ * Needs the Firebase key on the EAS project + google-services.json in the build. Builds without them (see push-build)
+ * get no token here and use the background service instead (call-service).
  */
 export const CALL_CATEGORY = 'incoming_call';
 export const ACCEPT_ACTION = 'accept';
@@ -107,15 +112,35 @@ export async function registerForPush() {
     if (token === registered) return;
     await post('/account/push-tokens', { token, platform: Platform.OS });
     registered = token;
+    setPushDevice(token);
   } catch {
     // No FCM credentials in this build, offline, or permission denied — calls still ring while the app is open
   }
 }
 
-/** Stop pushes to this device (on sign-out). */
-export async function unregisterPush() {
+let offPrefs: (() => void) | null = null;
+/** Signed in: calls may ring from a push, with the sound and vibration chosen in Chat settings. */
+export function allowPushCalls() {
+  if (!pushBuild) return;
+  const apply = () => { const p = getChatPrefs(); CallNotify?.configure?.(true, API_URL, p.callSound, p.callVibrate); };
+  apply();
+  offPrefs ??= onChatPrefs(apply);
+}
+
+/** The session is over: ignore call pushes, and register again for whoever signs in next. Returns the token it had. */
+export function forgetPush() {
   const token = registered;
   registered = null;
+  setPushDevice(null);
+  offPrefs?.();
+  offPrefs = null;
+  if (pushBuild) CallNotify?.configure?.(false, API_URL, true, false);
+  return token;
+}
+
+/** Stop pushes to this device (on sign-out). */
+export async function unregisterPush() {
+  const token = forgetPush();
   if (token) await del('/account/push-tokens', { token }).catch(() => {});
 }
 

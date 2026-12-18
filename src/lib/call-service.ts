@@ -5,16 +5,18 @@ import BackgroundService from 'react-native-background-actions';
 import { clearMessageNotification, forgetConversation, notifyMessage, setNotifyUser } from './message-notify';
 import { getChatPrefs } from './chat-prefs';
 import { notifyActivity } from './activity-notify';
-import { CALL_CATEGORY, dismissCallNotifications, notificationChannel, registerForPush } from './push';
+import { allowPushCalls, CALL_CATEGORY, dismissCallNotifications, forgetPush, notificationChannel, registerForPush } from './push';
+import { pushBuild } from './push-build';
 import { SERVICE_NOTICE_TITLE } from './service-notice';
 import { setupFinished } from './setup';
 import { getSocket } from './socket';
 import CallNotify from '../../modules/call-notify';
 
 /**
- * "Ready for calls and messages" — Android only, no Firebase needed.
+ * Builds with Firebase (push-build): only registers for pushes, which ring calls and bring messages. A service runs just
+ * while a call lasts (holdCall), so the microphone keeps working when you leave the app.
  *
- * While signed in, a foreground service (with a quiet persistent notification) keeps the app process and its
+ * Older builds: "Ready for calls and messages" — Android only, no Firebase needed. While signed in, a foreground service (with a quiet persistent notification) keeps the app process and its
  * socket alive in the background, after the app is swiped away and with the screen off. When the server rings a
  * call over the socket and the app isn't on screen, we ring like a phone call (native CallNotify module): a heads-up
  * call notification with Decline / Answer while the screen is on, or — screen off / locked — the full-screen call
@@ -128,12 +130,18 @@ async function task() {
   }
 }
 
-/** True while the background service (and its message / call listeners) is running. */
-export const callServiceRunning = () => Platform.OS === 'android' && BackgroundService.isRunning();
+/** True while the background service (and its message / call listeners) is running. Older builds only. */
+export const callServiceRunning = () => Platform.OS === 'android' && !pushBuild && BackgroundService.isRunning();
 
 let starting = false;
 export async function startCallService(userId?: string) {
   if (userId) { me = userId; setNotifyUser(userId); }
+  if (pushBuild) {
+    allowPushCalls();
+    await setupFinished; // asks for notifications first: without them there is no token
+    if (me) await registerForPush();
+    return;
+  }
   if (Platform.OS !== 'android' || BackgroundService.isRunning() || starting) return;
   if (AppState.currentState !== 'active') return; // Android 12+ refuses to start it from the background
   starting = true;
@@ -156,11 +164,41 @@ export async function startCallService(userId?: string) {
   }
 }
 
+let holding = false;
+/** In a call: keep the app and its microphone running when it goes to the background, behind a "Call in progress" notification. */
+export async function holdCall(on: boolean) {
+  if (!pushBuild || on === holding) return;
+  holding = on;
+  if (!on) { await BackgroundService.stop().catch(() => {}); return; }
+  if (AppState.currentState !== 'active') { holding = false; return; } // Android only allows it from the screen
+  const during = async () => {
+    const s = getSocket();
+    s.on('notification', onActivity); // connected, so the server sends no push for these
+    while (holding) await sleep(1000);
+    s.off('notification', onActivity);
+  };
+  try {
+    await BackgroundService.start(during, {
+      taskName: 'MinyMaskCall',
+      taskTitle: 'Call in progress',
+      taskDesc: 'Tap to return to the call',
+      taskIcon: { name: 'ic_launcher', type: 'mipmap' },
+      color: '#7c6cf0',
+      foregroundServiceType: ['microphone'],
+    });
+    if (!holding) await BackgroundService.stop(); // hung up while it was starting
+  } catch {
+    holding = false; // refused: the call goes on while the app is open
+  }
+}
+
 export async function stopCallService() {
+  forgetPush();
   ringing.clear();
   CallNotify?.cancelAll();
   me = null;
   setNotifyUser(null);
   void dismissCallNotifications();
+  if (pushBuild) return holdCall(false);
   if (Platform.OS === 'android' && BackgroundService.isRunning()) await BackgroundService.stop().catch(() => {});
 }
