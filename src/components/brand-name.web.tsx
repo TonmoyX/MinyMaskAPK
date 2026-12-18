@@ -16,11 +16,11 @@ const gradientText = {
   color: 'transparent',
 } as unknown as TextStyle;
 
-export function BrandName({ name, style }: { name: string; style?: TextStyle }) {
+export function BrandName({ name, style, color }: { name: string; style?: TextStyle; color?: string }) {
   const { c } = useTheme();
   const split = splitBrand(name);
   return (
-    <Text style={[{ color: c.foreground }, style]} accessibilityLabel={name}>
+    <Text style={[{ color: color ?? c.foreground }, style]} accessibilityLabel={name}>
       {split ? split[0] : name}
       {!!split && <Text style={gradientText}>{split[1]}</Text>}
     </Text>

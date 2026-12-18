@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
-import { Check, Dices } from 'lucide-react-native';
+import { Dices } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
-import { AuthStage, useStage } from '@/components/auth-stage';
+import { AuthStage, StageTitle, useStage } from '@/components/auth-stage';
 import { Button, Input } from '@/components/ui';
 import { ApiError, errorMessage, post, SITE_URL } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
@@ -15,12 +15,6 @@ const CREATURES = ['fox', 'owl', 'comet', 'tiger', 'river', 'panda', 'falcon', '
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]!;
 /** e.g. "quiet_fox_482": says nothing about who they are (same as the website). */
 const randomUsername = () => `${pick(MOODS)}_${pick(CREATURES)}_${100 + Math.floor(Math.random() * 900)}`;
-
-const PASSWORD_RULES: [string, (p: string) => boolean][] = [
-  ['8 characters', (p) => p.length >= 8],
-  ['A letter', (p) => /[a-zA-Z]/.test(p)],
-  ['A number', (p) => /[0-9]/.test(p)],
-];
 
 /** Name, username, email, password. Birthday and gender are added on the profile later, if they want to. */
 export default function Signup() {
@@ -74,7 +68,6 @@ function Form({ toLogin }: { toLogin: () => void }) {
     }
   };
 
-  const title = (t: string) => <Text style={{ color: c.foreground, fontSize: 25, fontWeight: '800', letterSpacing: -0.6 }}>{t}</Text>;
   const hint = (t: string) => <Text style={{ color: c.mutedFg, fontSize: 13, marginLeft: 6, marginTop: -6 }}>{t}</Text>;
   const login = (
     <Text style={{ color: c.mutedFg, textAlign: 'center', fontSize: 15, paddingVertical: 8 }}>
@@ -84,7 +77,7 @@ function Form({ toLogin }: { toLogin: () => void }) {
   if (!features.registrationEnabled) {
     return (
       <View style={{ gap: 10 }}>
-        {title('Registration is closed')}
+        <StageTitle>Registration is closed</StageTitle>
         <Text style={{ color: c.mutedFg }}>New sign-ups are paused right now. Please check back later.</Text>
         {login}
       </View>
@@ -94,7 +87,7 @@ function Form({ toLogin }: { toLogin: () => void }) {
   return (
     <View style={{ gap: 12 }}>
       <View>
-        {title(`Join ${site.name}`)}
+        <StageTitle name={site.name}>Join</StageTitle>
         <Text style={{ color: c.mutedFg, marginTop: 4 }}>One account. Post as yourself, or put the mask on.</Text>
       </View>
       <Input placeholder="Your name" autoComplete="name" value={f.name} onChangeText={type('name')} onFocus={() => stage.reading(f.name)} error={errors.displayName} maxLength={64} />
@@ -117,17 +110,7 @@ function Form({ toLogin }: { toLogin: () => void }) {
         placeholder="Password" secureTextEntry autoComplete="new-password" textContentType="newPassword" value={f.password} onChangeText={(v) => setF((s) => ({ ...s, password: v }))}
         onFocus={() => stage.secret(false)} onBlur={() => stage.secret(null)} onReveal={stage.secret} error={errors.password}
       />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -2 }}>
-        {PASSWORD_RULES.map(([label, met]) => {
-          const done = met(f.password);
-          return (
-            <View key={label} accessible accessibilityLabel={`${label}: ${done ? 'done' : 'needed'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: done ? c.anon + '26' : c.muted }}>
-              {done && <Check size={14} color={c.anon} strokeWidth={3} />}
-              <Text style={{ color: done ? c.anon : c.mutedFg, fontSize: 13, fontWeight: '600' }}>{label}</Text>
-            </View>
-          );
-        })}
-      </View>
+      {hint('At least 6 characters. For a strong one, use 10 or more with letters, numbers and symbols.')}
       {!!error && <Text style={{ color: c.destructive }}>{error}</Text>}
       <Button title="Create account" size="lg" onPress={submit} loading={busy} disabled={!f.name.trim() || !f.username.trim() || !f.email.trim() || !f.password} style={{ marginTop: 4 }} />
       <Text style={{ color: c.mutedFg, fontSize: 12.5, textAlign: 'center', lineHeight: 18 }}>

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
-import { AuthStage, useStage } from '@/components/auth-stage';
+import { AuthStage, StageTitle, useStage } from '@/components/auth-stage';
 import { Button, Input } from '@/components/ui';
 import { errorMessage, post, SITE_URL } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
@@ -56,11 +56,10 @@ function Form() {
     }
   };
 
-  const title = (t: string) => <Text style={{ color: c.foreground, fontSize: 25, fontWeight: '800', letterSpacing: -0.6 }}>{t}</Text>;
   if (challenge) {
     return (
       <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><ShieldCheck size={26} color={c.primary} />{title('Two-factor code')}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><ShieldCheck size={26} color={c.primary} /><StageTitle>Two-factor code</StageTitle></View>
         <Text style={{ color: c.mutedFg }}>Enter the 6-digit code from your authenticator app.</Text>
         <Input
           value={code}
@@ -80,7 +79,7 @@ function Form() {
   }
   return (
     <View style={{ gap: 12 }}>
-      {title(`Log in to ${site.name}`)}
+      <StageTitle name={site.name}>Log in to</StageTitle>
       <Input
         value={identifier} onChangeText={(t) => { setIdentifier(t); stage.reading(t); }} onFocus={() => stage.reading(identifier)}
         placeholder="Email or username" autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" returnKeyType="next"

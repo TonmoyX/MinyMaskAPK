@@ -15,13 +15,13 @@ export function splitBrand(name: string) {
   return m ? [m[1]!, m[2]!] as const : null;
 }
 
-export function BrandName({ name, style }: { name: string; style?: TextStyle }) {
+export function BrandName({ name, style, color }: { name: string; style?: TextStyle; color?: string }) {
   const { c } = useTheme();
   const split = splitBrand(name);
-  if (!split) return <Text style={[{ color: c.foreground }, style]}>{name}</Text>;
+  if (!split) return <Text style={[{ color: color ?? c.foreground }, style]}>{name}</Text>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={name}>
-      <Text style={[{ color: c.foreground }, style]}>{split[0]}</Text>
+      <Text style={[{ color: color ?? c.foreground }, style]}>{split[0]}</Text>
       <MaskedView maskElement={<Text style={[style, { color: '#000' }]}>{split[1]}</Text>}>
         <LinearGradient colors={BRAND_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
           <Text style={[style, { opacity: 0 }]}>{split[1]}</Text>

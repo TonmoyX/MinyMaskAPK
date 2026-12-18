@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import { BrandName } from '@/components/brand-name';
 import { useTheme } from '@/lib/theme';
 import { useSettings } from '@/providers/settings';
 
@@ -18,6 +19,18 @@ interface Stage {
   /** Something was refused: it shakes its head. */
   oops: () => void;
 }
+/** "Log in to MinyMask", with the name in the logo's colours. */
+export function StageTitle({ children, name }: { children: string; name?: string }) {
+  const { c } = useTheme();
+  const style = { fontSize: 25, fontWeight: '800' as const, letterSpacing: -0.6 };
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+      <Text style={[style, { color: c.foreground }]}>{children}{name ? ' ' : ''}</Text>
+      {!!name && <BrandName name={name} style={style} />}
+    </View>
+  );
+}
+
 const StageContext = createContext<Stage>({ reading: () => {}, secret: () => {}, oops: () => {} });
 export const useStage = () => useContext(StageContext);
 
@@ -329,9 +342,10 @@ export function AuthStage({ children, action }: { children: ReactNode; action?: 
               <View pointerEvents="none" style={[side, { left: 0 }]}><Animated.View style={face}><BareFace oh={oh} /><EyePair eyes={eyes} /></Animated.View></View>
               <View pointerEvents="none" style={[side, { right: 0 }]}><Animated.View style={[face, { left: -FACE / 2 }]}><MaskedFace /><EyePair eyes={eyes} masked /></Animated.View></View>
               <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+                {/* The name's gradient needs a dark ground */}
+                <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginLeft: -6, borderRadius: 16, paddingVertical: 4, paddingLeft: 6, paddingRight: 13, backgroundColor: '#111118' }}>
                   <Image source={require('../../assets/logo.png')} style={{ width: 36, height: 36 }} />
-                  <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: -0.4 }}>{site.name}</Text>
+                  <BrandName name={site.name} color="#fff" style={{ fontSize: 20, fontWeight: '800', letterSpacing: -0.4 }} />
                 </View>
                 {action && (
                   <Pressable onPress={action.onPress} hitSlop={6} accessibilityRole="button" style={({ pressed }) => ({ height: 40, justifyContent: 'center', borderRadius: 999, paddingHorizontal: 16, backgroundColor: '#fff', opacity: pressed ? 0.8 : 1 })}>
