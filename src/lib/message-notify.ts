@@ -3,7 +3,7 @@ import { AndroidNotificationPriority } from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
 import { get } from './api';
 import { getChatPrefs } from './chat-prefs';
-import { msgNotificationId, notificationChannel } from './push';
+import { isMessagePush, msgNotificationId, notificationChannel } from './push';
 import type { ChatMessage, Conversation } from './types';
 
 /**
@@ -119,4 +119,11 @@ export async function clearMessageNotification(conversationId: string) {
   stacks.delete(conversationId);
   if (Platform.OS === 'web') return;
   await Notifications.dismissNotificationAsync(msgNotificationId(conversationId)).catch(() => {});
+  if (Platform.OS !== 'ios') return;
+  // iPhone: one notification per message, put there by the server's pushes
+  const shown = await Notifications.getPresentedNotificationsAsync().catch(() => []);
+  for (const n of shown) {
+    const d = n.request.content.data;
+    if (isMessagePush(d) && d.conversationId === conversationId) void Notifications.dismissNotificationAsync(n.request.identifier).catch(() => {});
+  }
 }

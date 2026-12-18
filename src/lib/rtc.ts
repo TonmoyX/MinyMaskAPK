@@ -52,8 +52,9 @@ export const rtc: RtcApi = {
   audioStart: (kind) => { incall?.start({ media: kind }); incall?.setKeepScreenOn(true); incall?.setForceSpeakerphoneOn(kind === 'video'); },
   setSpeaker: (on) => incall?.setForceSpeakerphoneOn(on),
   audioStop: () => { incall?.stopRingback(); incall?.setKeepScreenOn(false); incall?.stop(); },
-  // Standard ringback tone on the voice-call stream → earpiece, or the loudspeaker once the speaker is on
-  ringbackStart: () => incall?.startRingback('_DTMF_'),
+  // Standard ringback tone on the voice-call stream → earpiece, or the loudspeaker once the speaker is on.
+  // iOS has no such tone of its own: modules/ios-sounds brings it
+  ringbackStart: () => incall?.startRingback(Platform.OS === 'ios' ? '_BUNDLE_' : '_DTMF_'),
   ringbackStop: () => incall?.stopRingback(),
   canSwitchCamera: true,
   switchCamera: (track) => (track as unknown as { _switchCamera?: () => void })._switchCamera?.(),

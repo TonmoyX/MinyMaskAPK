@@ -136,8 +136,8 @@ export const callServiceRunning = () => Platform.OS === 'android' && !pushBuild 
 let starting = false;
 export async function startCallService(userId?: string) {
   if (userId) { me = userId; setNotifyUser(userId); }
-  if (pushBuild) {
-    allowPushCalls();
+  if (pushBuild || Platform.OS === 'ios') {
+    allowPushCalls(); // Android: rings by itself
     await setupFinished; // asks for notifications first: without them there is no token
     if (me) await registerForPush();
     return;

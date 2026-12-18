@@ -1,4 +1,4 @@
-# MinyMask — Android & iOS app (DSAPK)
+# MinyMask — Android & iOS app (MMAPK)
 
 This is the React Native (Expo SDK 58 + Expo Router) app for MinyMask. It uses the same backend as the website
 (`https://backend-minymask.onrender.com`), and its screens follow the website's phone layout.
@@ -25,7 +25,7 @@ Checks: `npx tsc --noEmit` · `npx expo lint` · `npx expo-doctor`
 3. Build:
    - **APK for testing** (install directly on a phone): `npm run build:apk`
    - **AAB for Google Play**: `npm run build:aab`
-   - **iOS (App Store)**: `npm run build:ios` (needs an Apple Developer account, $99/year)
+   - **iOS**: see [iPhone](#iphone)
 
    EAS creates and stores the Android signing key for you. Keep the same Expo account for all builds. Every Play
    Store update must be signed with the same key.
@@ -60,6 +60,34 @@ The `production` profile is the store version. Its channel (`production`) tells 
    - **App access:** a test account for Google's reviewers.
 6. Declare the sensitive permissions under App content: full-screen intent (incoming calls), media projection
    (screen sharing in calls), and the `microphone` foreground service (a call goes on when you leave the app).
+
+## iPhone
+
+The same code makes the iPhone app; there is no second project. Builds run on EAS's Macs. Always set
+`APP_PLATFORM=ios`, which adds the iPhone-only settings from `app.config.js`.
+
+| What | Command | Needs |
+| --- | --- | --- |
+| Simulator (proves that it compiles; runs on a Mac with Xcode) | `APP_PLATFORM=ios npx eas-cli@latest build -p ios --profile simulator` | nothing |
+| Your own iPhones | `npx eas-cli@latest device:create`, then `APP_PLATFORM=ios npx eas-cli@latest build -p ios --profile preview` | Apple Developer account ($99/year) |
+| TestFlight and App Store | `APP_PLATFORM=ios npm run build:ios`, then `npx eas-cli@latest submit -p ios` | Apple Developer account |
+
+The first real-device build asks for the Apple login and makes the certificates. Say **yes** to setting up push
+notifications: without that key no message or call reaches a closed app. Updates over the air:
+`APP_PLATFORM=ios npx eas-cli@latest update --platform ios --channel production`.
+
+What differs from Android:
+
+- **Calls with the app closed** arrive as a notification that rings for up to 30 seconds, with Answer and Decline (hold
+  or pull down the notification). It stays silent when the phone is on silent. A full-screen ring like WhatsApp's needs
+  CallKit and Apple's VoIP pushes, which aren't built yet.
+- **Message text** is written by the server and passes through Expo and Apple, unless Message preview is off in Chat
+  settings. The server keeps those settings per iPhone (`push_tokens.prefs`).
+- **No screen sharing from the iPhone** (watching someone else's works), and no payment screens (App Store rule).
+- Voice messages recorded as WebM (Firefox, or the website before December 2026) don't play on an iPhone.
+
+App Store Connect asks for the same things as Google Play above, plus: a support page with a contact address, age rating
+answers, and a note for the reviewer on how reports, blocking and moderation of anonymous posts work.
 
 ## Versioning
 

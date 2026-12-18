@@ -1,4 +1,4 @@
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { io, type Socket } from 'socket.io-client';
 import { API_URL, freshAccessToken } from './api';
 import { pushBuild } from './push-build';
@@ -29,7 +29,11 @@ export function setPushDevice(token: string | null) {
 let onCall = false;
 /** Off screen the connection closes (pushes take over), except during a call. */
 function restInBackground() {
-  if (pushBuild && device && !onCall && AppState.currentState !== 'active') socket?.disconnect();
+  const s = AppState.currentState;
+  // iPhone: "inactive" is only the control centre or a system question on top. And iOS freezes the app moments after it
+  // leaves the screen: a connection left open would make the server think messages arrive there, and send no push.
+  if (s === 'active' || s === 'inactive') return;
+  if ((pushBuild || Platform.OS === 'ios') && device && !onCall) socket?.disconnect();
 }
 export function setOnCall(on: boolean) {
   onCall = on;

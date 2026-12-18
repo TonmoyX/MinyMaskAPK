@@ -9,7 +9,7 @@ import { rtc } from '@/lib/rtc';
 import { getSocket, setOnCall } from '@/lib/socket';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
-import { ACCEPT_ACTION, DECLINE_ACTION, dismissCallNotifications, isCallPush, isMessagePush } from '@/lib/push';
+import { ACCEPT_ACTION, DECLINE_ACTION, dismissCallNotifications, isCallEndPush, isCallPush, isMessagePush } from '@/lib/push';
 import { callServiceRunning, holdCall } from '@/lib/call-service';
 import CallNotify, { type CallAction } from '../../modules/call-notify';
 import { useAuth } from './auth';
@@ -680,7 +680,14 @@ export function CallProvider({ children }: { children: ReactNode }) {
       if (isMessagePush(d)) { setTimeout(() => router.push(`/messages/${d.conversationId}`), 300); return; }
       // Activity (like, comment, friend request…) → the post / profile / friends page
       if (isActivityPush(d)) { setTimeout(() => router.push(activityTarget(d)), 300); return; }
+      // "Missed call" on an iPhone → the chat it belongs to
+      if (isCallEndPush(d)) { setTimeout(() => router.push(`/messages/${d.conversationId}`), 300); return; }
       if (!isCallPush(d)) return;
+      if (d.group) {
+        if (r.actionIdentifier === ACCEPT_ACTION) joinGroup(d.callId, d.conversationId, d.name || 'Group call', d.kind);
+        else if (r.actionIdentifier !== DECLINE_ACTION) setTimeout(() => router.push(`/messages/${d.conversationId}`), 300); // "Join call" is there
+        return;
+      }
       onCallTap(d.callId, r.actionIdentifier === DECLINE_ACTION ? 'decline' : r.actionIdentifier === ACCEPT_ACTION ? 'accept' : 'open');
     };
     // Phone-style call notification (native): Decline is handled by call-service while the app is closed; here the

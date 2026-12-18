@@ -13,6 +13,8 @@ import { setPushDevice } from './socket';
  * is off. The backend sends a push (Expo's push service → Firebase) to every phone that isn't connected:
  *  - calls ring natively, without the app (modules/call-notify CallPush);
  *  - messages and activity wake lib/push-task, which fetches the text and posts the notification.
+ * iPhone: iOS shows the server's push by itself, without the app. So the server writes the text, and has to know this
+ * phone's choices from Chat settings (`iosPrefs`). A call is a notification that rings for up to 30 seconds.
  * While the app is open it all comes over the socket instead.
  *
  * Needs the Firebase key on the EAS project + google-services.json in the build. Builds without them (see push-build)
@@ -60,7 +62,14 @@ export interface CallPushData {
   callId: string;
   conversationId: string;
   kind: 'audio' | 'video';
+  /** Group calls: `name` is the group's name. */
+  group?: boolean;
+  name?: string;
 }
+
+/** What the server leaves on an iPhone in place of the ringing one: "Missed call" or "Call ended". */
+export const isCallEndPush = (d: unknown): d is { type: 'call_end'; conversationId: string } =>
+  !!d && typeof d === 'object' && (d as { type?: unknown }).type === 'call_end' && typeof (d as { conversationId?: unknown }).conversationId === 'string';
 
 export const isCallPush = (d: unknown): d is CallPushData =>
   !!d && typeof d === 'object' && (d as { type?: unknown }).type === 'call' && typeof (d as { callId?: unknown }).callId === 'string';
@@ -70,7 +79,7 @@ Notifications.setNotificationHandler({
   handleNotification: async (n) => {
     const foreground = AppState.currentState === 'active';
     const d = n.request.content.data;
-    const silent = foreground && (isCallPush(d) || isMessagePush(d) || (d as { type?: unknown } | undefined)?.type === 'notification'); // in-app banner / badge instead
+    const silent = foreground && (isCallPush(d) || isCallEndPush(d) || isMessagePush(d) || (d as { type?: unknown } | undefined)?.type === 'notification'); // in-app banner / badge instead
     return { shouldShowBanner: !silent, shouldShowList: !silent, shouldPlaySound: !silent, shouldSetBadge: false };
   },
 });
@@ -100,6 +109,16 @@ export function prepareNotifications() {
 }
 
 let registered: string | null = null;
+let registeredPrefs = '';
+
+/** iPhone: the choices from Chat settings the server needs, as it writes the notifications. Android follows them itself. */
+function iosPrefs() {
+  if (Platform.OS !== 'ios') return undefined;
+  const { notifyPrivate, notifyGroups, notifyActivity, preview, msgSound, callSound } = getChatPrefs();
+  return { notifyPrivate, notifyGroups, notifyActivity, preview, msgSound, callSound };
+}
+
+let offPrefs: (() => void) | null = null;
 
 /** Get this device's Expo push token and hand it to the backend. Permission is asked for in lib/setup. Safe to call repeatedly. */
 export async function registerForPush() {
@@ -109,16 +128,19 @@ export async function registerForPush() {
     if (!(await Notifications.getPermissionsAsync()).granted) return;
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-    if (token === registered) return;
-    await post('/account/push-tokens', { token, platform: Platform.OS });
+    const prefs = iosPrefs();
+    const choices = JSON.stringify(prefs) ?? '';
+    if (token === registered && choices === registeredPrefs) return;
+    await post('/account/push-tokens', { token, platform: Platform.OS, ...(prefs ? { prefs } : null) });
     registered = token;
+    registeredPrefs = choices;
     setPushDevice(token);
+    if (prefs) offPrefs ??= onChatPrefs(() => void registerForPush());
   } catch {
     // No FCM credentials in this build, offline, or permission denied — calls still ring while the app is open
   }
 }
 
-let offPrefs: (() => void) | null = null;
 /** Signed in: calls may ring from a push, with the sound and vibration chosen in Chat settings. */
 export function allowPushCalls() {
   if (!pushBuild) return;
