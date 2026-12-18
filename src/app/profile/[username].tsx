@@ -24,9 +24,9 @@ import { PostComposer } from '@/components/post-composer';
 import { PostList } from '@/components/post-list';
 import { TopBar, useTopBarSpace } from '@/components/top-bar';
 import { Avatar, Button, Empty, RoleBadge, Sheet, SheetItem, Spinner, Verified } from '@/components/ui';
-import { del, errorMessage, get, post, put, SITE_URL } from '@/lib/api';
+import { ApiError, del, errorMessage, get, post, put, SITE_URL } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
-import type { FollowUser, FriendCard, Photo, Post, Profile, SelfUser } from '@/lib/types';
+import type { BirthdayDisplay, FollowUser, FriendCard, Photo, Post, Profile, SelfUser } from '@/lib/types';
 import { uploadAsset } from '@/lib/upload';
 import { compact } from '@/lib/utils';
 import { useAuth } from '@/providers/auth';
@@ -719,14 +719,45 @@ function FollowListSheet({ username, kind, onClose }: { username: string; kind: 
 
 function EditProfile({ profile, onClose, onSaved }: { profile: Profile; onClose: () => void; onSaved: () => void }) {
   const { c } = useTheme();
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
   const toast = useToast();
+  const [y = '', m = '', d = ''] = user?.birthDate?.slice(0, 10).split('-') ?? [];
+  const [dob, setDob] = useState({ d, m, y });
+  const [gender, setGender] = useState(user?.gender ?? null);
+  const [birthdayDisplay, setBirthdayDisplay] = useState<BirthdayDisplay>(user?.birthdayDisplay ?? 'hidden');
+  const [dobError, setDobError] = useState<string | null>(null);
   const [f, setF] = useState({ displayName: profile.displayName, bio: profile.bio ?? '', work: profile.work ?? '', education: profile.education ?? '', location: profile.location ?? '' });
   const save = useMutation({
-    mutationFn: () => put<{ user: SelfUser | null }>('/users/me', f),
+    mutationFn: () => put<{ user: SelfUser | null }>('/users/me', {
+      ...f, gender, birthdayDisplay,
+      birthDate: dob.y ? `${dob.y}-${dob.m.padStart(2, '0')}-${dob.d.padStart(2, '0')}` : null,
+    }),
     onSuccess: (r) => { if (r.user) setUser(r.user); onSaved(); toast('Profile updated', 'success'); onClose(); },
-    onError: (e) => toast(errorMessage(e), 'error'),
+    onError: (e) => {
+      const bad = e instanceof ApiError && Array.isArray(e.details) ? (e.details as { path: string; message: string }[]).find((x) => x.path === 'birthDate') : null;
+      if (bad) setDobError(bad.message);
+      else toast(errorMessage(e), 'error');
+    },
   });
+  const submit = () => {
+    const filled = [dob.d, dob.m, dob.y].filter(Boolean).length;
+    if (filled > 0 && (filled < 3 || dob.y.length !== 4)) return setDobError('Enter the day, month and year, e.g. 05 11 2000');
+    setDobError(null);
+    save.mutate();
+  };
+  const field = { color: c.foreground, backgroundColor: c.muted, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, minHeight: 44 };
+  const heading = (t: string) => <Text style={{ color: c.mutedFg, fontSize: 12, fontWeight: '600' }}>{t}</Text>;
+  function choices<T extends string | null>(list: { v: T; label: string }[], value: T, onChange: (v: T) => void) {
+    return (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {list.map((o) => (
+          <Pressable key={String(o.v)} onPress={() => onChange(o.v)} accessibilityRole="radio" accessibilityState={{ checked: value === o.v }} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: value === o.v ? c.primary : c.muted }}>
+            <Text style={{ color: value === o.v ? '#fff' : c.foreground, fontWeight: '600', fontSize: 13 }}>{o.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
   const fields: [keyof typeof f, string, boolean][] = [['displayName', 'Name', false], ['bio', 'Bio', true], ['work', 'Work', false], ['education', 'Education', false], ['location', 'Lives in', false]];
   return (
     <Sheet open onClose={onClose} title="Edit profile" full>
@@ -743,7 +774,31 @@ function EditProfile({ profile, onClose, onSaved }: { profile: Profile; onClose:
             />
           </View>
         ))}
-        <Button title="Save" onPress={() => save.mutate()} loading={save.isPending} />
+        <View style={{ gap: 4 }}>
+          {heading('Birthday (optional)')}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {([['d', 'DD', 2, 1], ['m', 'MM', 2, 1], ['y', 'YYYY', 4, 1.4]] as const).map(([k, ph, len, flex]) => (
+              <TextInput
+                key={k} value={dob[k]} placeholder={ph} placeholderTextColor={c.mutedFg} keyboardType="number-pad" maxLength={len}
+                accessibilityLabel={{ d: 'Day', m: 'Month', y: 'Year' }[k]}
+                onChangeText={(v) => { setDobError(null); setDob((s) => ({ ...s, [k]: v.replace(/\D/g, '') })); }}
+                style={[field, { flex, minWidth: 0, textAlign: 'center' }]}
+              />
+            ))}
+          </View>
+          {!!dobError && <Text style={{ color: c.destructive, fontSize: 12 }}>{dobError}</Text>}
+        </View>
+        {!!dob.y && (
+          <View style={{ gap: 6 }}>
+            {heading('Who sees your birthday')}
+            {choices<BirthdayDisplay>([{ v: 'hidden', label: 'Only me' }, { v: 'day_month', label: 'Day and month' }, { v: 'full', label: 'Full date' }], birthdayDisplay, setBirthdayDisplay)}
+          </View>
+        )}
+        <View style={{ gap: 6 }}>
+          {heading('Gender (optional, never shown to other people)')}
+          {choices<string | null>([{ v: null, label: 'Not set' }, { v: 'female', label: 'Female' }, { v: 'male', label: 'Male' }, { v: 'custom', label: 'Custom' }, { v: 'prefer_not_say', label: 'Prefer not to say' }], gender, setGender)}
+        </View>
+        <Button title="Save" onPress={submit} loading={save.isPending} />
       </ScrollView>
     </Sheet>
   );

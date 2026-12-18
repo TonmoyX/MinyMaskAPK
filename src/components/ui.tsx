@@ -97,7 +97,7 @@ export function Button({
 }
 
 /** Text field. Password fields (secureTextEntry) get an eye button to show / hide what was typed. */
-export function Input({ style, error, secureTextEntry, ...props }: TextInputProps & { error?: string }) {
+export function Input({ style, error, secureTextEntry, onReveal, ...props }: TextInputProps & { error?: string; onReveal?: (shown: boolean) => void }) {
   const { c } = useTheme();
   const [shown, setShown] = useState(false);
   const password = !!secureTextEntry;
@@ -116,7 +116,7 @@ export function Input({ style, error, secureTextEntry, ...props }: TextInputProp
         />
         {password && (
           <Pressable
-            onPress={() => setShown((v) => !v)}
+            onPress={() => { setShown(!shown); onReveal?.(!shown); }}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={shown ? 'Hide password' : 'Show password'}

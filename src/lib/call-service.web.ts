@@ -2,3 +2,5 @@
 export async function startCallService(_userId?: string) {}
 export const callServiceRunning = () => false;
 export async function stopCallService() {}
+export const serviceNoticeHidden = async (): Promise<boolean | null> => null;
+export async function openServiceNoticeSettings() {}

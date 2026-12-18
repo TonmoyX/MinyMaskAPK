@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, ExternalLink, MessageCircle } from 'lucide-react-native';
+import { BellOff, ChevronRight, ExternalLink, MessageCircle } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Alert, AppState, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { BackBar } from '@/components/top-bar';
 import { VerificationCard } from '@/components/verification-card';
 import { Button, Card, Divider, Input, Sheet, Toggle } from '@/components/ui';
 import { clearTokens, del, errorMessage, put, SITE_URL } from '@/lib/api';
+import { openServiceNoticeSettings, serviceNoticeHidden } from '@/lib/call-service';
 import { closeSocket } from '@/lib/socket';
 import { useTheme } from '@/lib/theme';
 import type { FriendsVisibility, SelfUser } from '@/lib/types';
@@ -94,6 +95,7 @@ export default function Settings() {
             <ChevronRight size={16} color={c.mutedFg} />
           </Pressable>
         </Card>
+        <ServiceNoticeCard />
         <VerificationCard displayName={user.displayName} />
         <Text style={{ color: c.mutedFg, fontWeight: '700', fontSize: 12, marginLeft: 6 }}>ACCOUNT</Text>
         <Card style={{ overflow: 'hidden' }}>
@@ -127,6 +129,34 @@ export default function Settings() {
         </View>
       </Sheet>
     </View>
+  );
+}
+
+/** Android: switch off the permanent "Ready for calls and messages" notification (call-service.ts explains why it takes a tap). */
+function ServiceNoticeCard() {
+  const { c } = useTheme();
+  const [hidden, setHidden] = useState<boolean | null>(null);
+  const check = useCallback(() => void serviceNoticeHidden().then(setHidden), []);
+  useEffect(() => {
+    check();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
+    return () => sub.remove();
+  }, [check]);
+  if (hidden === null) return null;
+  return (
+    <>
+      <Text style={{ color: c.mutedFg, fontWeight: '700', fontSize: 12, marginLeft: 6 }}>NOTIFICATIONS</Text>
+      <Card style={{ overflow: 'hidden' }}>
+        <Pressable onPress={() => void openServiceNoticeSettings().then(check)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
+          <BellOff size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.foreground, fontWeight: '600', fontSize: 15 }}>{hidden ? '“Ready for calls” notification is hidden' : 'Hide the “Ready for calls” notification'}</Text>
+            <Text style={{ color: c.mutedFg, fontSize: 12, marginTop: 2 }}>{hidden ? 'Calls and messages still arrive. Tap to show it again.' : 'Opens your phone’s settings: switch it off there. Calls and messages still arrive.'}</Text>
+          </View>
+          <ChevronRight size={16} color={c.mutedFg} />
+        </Pressable>
+      </Card>
+    </>
   );
 }
 
