@@ -45,12 +45,12 @@
         "android.permission.WAKE_LOCK",
         "android.permission.BLUETOOTH",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
-        "android.permission.REQUEST_INSTALL_PACKAGES"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
       ],
       "blockedPermissions": [
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.REQUEST_INSTALL_PACKAGES",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -93,7 +93,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "MinyMask uses the microphone for voice messages and calls."
+          "microphonePermission": "MinyMask uses the microphone for voice messages and calls.",
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-asset",

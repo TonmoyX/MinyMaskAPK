@@ -13,6 +13,7 @@ import { BackBar } from '@/components/top-bar';
 import { Button, Card, Center, Empty, Sheet, SheetItem, Spinner, Toggle } from '@/components/ui';
 import { del, errorMessage, get, post } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
+import { inStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useAuth } from '@/providers/auth';
 import { useToast } from '@/providers/toast';
@@ -103,7 +104,7 @@ export default function AdsManager() {
               {selected.isSuspended && <Text style={{ color: c.destructive, fontSize: 12 }}>Suspended: {selected.suspendedReason}</Text>}
               {canEdit && (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  <Button size="sm" variant="secondary" icon={<Wallet size={16} color={c.foreground} />} title="Add funds" onPress={() => setTopUpOpen(true)} />
+                  {!inStore && <Button size="sm" variant="secondary" icon={<Wallet size={16} color={c.foreground} />} title="Add funds" onPress={() => setTopUpOpen(true)} />}
                   {(selected.verification === 'unverified' || selected.verification === 'rejected') && selected.role === 'owner' && (
                     <Button size="sm" icon={<Send size={16} color="#fff" />} title="Apply to run ads" loading={verify.isPending} onPress={() => verify.mutate()} />
                   )}
@@ -259,7 +260,7 @@ function Manager({ business, canEdit, onTopUp }: { business: Business; canEdit: 
             <Text style={{ color: c.mutedFg, fontSize: 11, textTransform: 'uppercase' }}>Prepaid ad balance</Text>
             <Text style={{ color: c.foreground, fontSize: 28, fontWeight: '800' }}>{formatMoney(billing.data?.balanceMinor ?? business.adBalanceMinor ?? 0)}</Text>
             <Text style={muted}>Ads stop automatically when the balance runs out. You&apos;re charged only for real views or clicks, never more than your budgets.</Text>
-            {canEdit && <Button icon={<Wallet size={18} color="#fff" />} title="Add funds" onPress={onTopUp} />}
+            {canEdit && !inStore && <Button icon={<Wallet size={18} color="#fff" />} title="Add funds" onPress={onTopUp} />}
           </Card>
           <Card style={{ padding: 14, gap: 6 }}>
             <Text style={{ color: c.foreground, fontWeight: '700' }}>Payments</Text>

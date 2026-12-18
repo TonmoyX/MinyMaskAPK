@@ -3,7 +3,7 @@ import { Download, RefreshCw, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { apkUpdate, applyOta, checkOta, currentVersionName, installApk, useUpdateState } from '@/lib/app-update';
+import { apkUpdate, applyOta, checkOta, currentVersionName, openUpdate, useUpdateState } from '@/lib/app-update';
 import { useTheme } from '@/lib/theme';
 import { useSettings } from '@/providers/settings';
 import { Button } from './ui';
@@ -11,19 +11,7 @@ import { Button } from './ui';
 const LATER_KEY = 'ds_update_later';
 const LATER_MS = 24 * 60 * 60_000; // "Later" hides an optional update for a day
 
-const progressText = (apk: number | 'installing' | null) =>
-  apk === 'installing' ? 'Opening installer…' : typeof apk === 'number' ? `Downloading… ${Math.round(apk * 100)}%` : null;
-
-function Progress({ value }: { value: number }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ height: 6, borderRadius: 3, backgroundColor: c.muted, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.max(4, Math.round(value * 100))}%`, height: '100%', backgroundColor: c.primary }} />
-    </View>
-  );
-}
-
-/** Required update (build below the admin's minimum): blocks the app until the new APK is installed. */
+/** Required update (build below the admin's minimum): blocks the app until the new version is installed. */
 export function useForcedUpdate() {
   const { app } = useSettings();
   const u = apkUpdate(app);
@@ -32,8 +20,6 @@ export function useForcedUpdate() {
 
 export function ForcedUpdateScreen({ update }: { update: NonNullable<ReturnType<typeof useForcedUpdate>> }) {
   const { c } = useTheme();
-  const st = useUpdateState();
-  const busy = st.apk !== null;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
       <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 14 }}>
@@ -49,17 +35,15 @@ export function ForcedUpdateScreen({ update }: { update: NonNullable<ReturnType<
             <Text style={{ color: c.foreground, fontSize: 14, lineHeight: 20 }}>{update.releaseNotes}</Text>
           </ScrollView>
         )}
-        {typeof st.apk === 'number' && <Progress value={st.apk} />}
-        <Button title={progressText(st.apk) ?? 'Update now'} loading={busy} onPress={() => void installApk(update.apkUrl, update.latestVersionCode)} />
-        {!!st.apkError && <Text style={{ color: c.mutedFg, fontSize: 12, textAlign: 'center' }}>{st.apkError}</Text>}
-        <Text style={{ color: c.mutedFg, fontSize: 12, textAlign: 'center' }}>Your account and chats stay as they are. Android will ask you to tap “Install”.</Text>
+        <Button title="Update now" onPress={() => openUpdate(update.apkUrl)} />
+        <Text style={{ color: c.mutedFg, fontSize: 12, textAlign: 'center' }}>Your account and chats stay as they are.</Text>
       </View>
     </SafeAreaView>
   );
 }
 
 /**
- * Optional updates, shown as a card at the bottom: a new APK ("Update" → download → installer) or an over-the-air
+ * Optional updates, shown as a card at the bottom: a new version ("Update" opens its link) or an over-the-air
  * update that's already downloaded ("Restart"). Checks on start and whenever the app comes back to the foreground.
  */
 export function UpdatePrompt() {
@@ -91,7 +75,7 @@ export function UpdatePrompt() {
     void SecureStore.setItemAsync(LATER_KEY, JSON.stringify(v)).catch(() => {});
   };
 
-  const showApk = !!apk && !apk.forced && (st.apk !== null || snoozed !== apk.latestVersionCode);
+  const showApk = !!apk && !apk.forced && snoozed !== apk.latestVersionCode;
   const showOta = !showApk && st.otaReady && !otaHidden;
   if (!showApk && !showOta) return null;
 
@@ -110,21 +94,15 @@ export function UpdatePrompt() {
               {showApk ? apk!.releaseNotes || `You have ${currentVersionName() || 'an older version'}. Update to get the latest features and fixes.` : 'Restart MinyMask to use the latest version.'}
             </Text>
           </View>
-          {st.apk === null && (
-            <Pressable onPress={showApk ? snooze : () => setOtaHidden(true)} hitSlop={10} accessibilityLabel="Later">
-              <X size={18} color={c.mutedFg} />
-            </Pressable>
-          )}
+          <Pressable onPress={showApk ? snooze : () => setOtaHidden(true)} hitSlop={10} accessibilityLabel="Later">
+            <X size={18} color={c.mutedFg} />
+          </Pressable>
         </View>
-        {typeof st.apk === 'number' && <Progress value={st.apk} />}
-        {!!st.apkError && <Text style={{ color: c.mutedFg, fontSize: 12 }}>{st.apkError}</Text>}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {st.apk === null && (
-            <View style={{ flex: 1 }}><Button title="Later" variant="secondary" onPress={showApk ? snooze : () => setOtaHidden(true)} /></View>
-          )}
+          <View style={{ flex: 1 }}><Button title="Later" variant="secondary" onPress={showApk ? snooze : () => setOtaHidden(true)} /></View>
           <View style={{ flex: 1 }}>
             {showApk ? (
-              <Button title={progressText(st.apk) ?? 'Update'} loading={st.apk !== null} onPress={() => void installApk(apk!.apkUrl, apk!.latestVersionCode)} />
+              <Button title="Update" onPress={() => openUpdate(apk!.apkUrl)} />
             ) : (
               <Button title="Restart" onPress={applyOta} />
             )}

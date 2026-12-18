@@ -11,7 +11,7 @@ import { openServiceNoticeSettings, serviceNoticeHidden } from '@/lib/service-no
 import { closeSocket } from '@/lib/socket';
 import { useTheme } from '@/lib/theme';
 import type { FriendsVisibility, SelfUser } from '@/lib/types';
-import { apkUpdate, applyOta, checkOta, currentBuild, currentVersionName, installApk, otaLabel, useUpdateState } from '@/lib/app-update';
+import { apkUpdate, applyOta, checkOta, currentBuild, currentVersionName, openUpdate, otaLabel, useUpdateState } from '@/lib/app-update';
 import { useAuth } from '@/providers/auth';
 import { useSettings } from '@/providers/settings';
 import { useToast } from '@/providers/toast';
@@ -167,7 +167,7 @@ function ServiceNoticeCard() {
   );
 }
 
-/** App version + "Check for updates" (new APK from the admin panel, or an over-the-air update). */
+/** App version + "Check for updates" (new version from the admin panel, or an over-the-air update). */
 function AboutCard() {
   const { c } = useTheme();
   const toast = useToast();
@@ -177,7 +177,7 @@ function AboutCard() {
   const build = currentBuild();
   const ota = otaLabel();
   const check = async () => {
-    if (apk) return void installApk(apk.apkUrl, apk.latestVersionCode);
+    if (apk) return openUpdate(apk.apkUrl);
     const r = await checkOta(true);
     if (r === 'ready') applyOta();
     else toast(r === 'error' ? "Couldn't check for updates — try again later" : "You're on the latest version", r === 'error' ? 'error' : 'success');
@@ -194,9 +194,9 @@ function AboutCard() {
         <Divider />
         <View style={{ padding: 12 }}>
           <Button
-            title={typeof st.apk === 'number' ? `Downloading… ${Math.round(st.apk * 100)}%` : st.apk === 'installing' ? 'Opening installer…' : apk ? 'Download update' : st.otaReady ? 'Restart to update' : 'Check for updates'}
+            title={apk ? 'Get the update' : st.otaReady ? 'Restart to update' : 'Check for updates'}
             variant={apk || st.otaReady ? 'primary' : 'secondary'}
-            loading={st.checking || st.apk !== null}
+            loading={st.checking}
             onPress={() => void check()}
           />
         </View>

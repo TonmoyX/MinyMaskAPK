@@ -32,24 +32,36 @@ Checks: `npx tsc --noEmit` · `npx expo lint` · `npx expo-doctor`
 
 ## Publish on Google Play
 
-1. Open a Google Play Console developer account ($25 one-time): https://play.google.com/console
+The `production` profile is the store version. Its channel (`production`) tells the app it came from a store
+(`src/lib/store.ts`): no payment screens and no "new version" prompt, because Google updates it. The `preview` profile
+(APK) keeps both. Neither build can install APKs itself.
+
+1. Open a Google Play Console developer account: https://play.google.com/console
 2. Create the app: name **MinyMask**, package **com.minymask.app**.
-3. Upload the `.aab` from `npm run build:aab` to **Testing → Internal testing**, then to Production. You can also
-   use `npx eas-cli@latest submit -p android` after you add a Google service-account key.
-4. Fill in the store listing:
+3. **Signing key, before the first upload:** under App signing choose "Use an existing key" and give it the Expo key
+   (`npx eas-cli@latest credentials -p android`). With a key made by Google, people who already have the APK could not
+   update from the Play Store; they would have to uninstall first.
+4. Upload the `.aab` from `npm run build:aab` to **Testing → Internal testing**, then closed testing and Production.
+5. Fill in the store listing:
    - App icon 512×512 (`assets/icon.png` resized), feature graphic 1024×500, and at least 2 phone screenshots.
    - **Privacy policy URL:** https://minymask.onrender.com/privacy
    - **Delete account URL:** https://minymask.onrender.com/settings?tab=security. Accounts can also be deleted
      in the app under Menu → Settings & privacy → Delete account.
    - **Data safety:** declare that the app collects:
-     - email, name, date of birth and gender (account)
-     - photos and videos (user content)
+     - email and name; date of birth and gender if someone adds them to the profile
+     - photos, videos and voice recordings (user content)
      - messages
      - app interactions
 
      Data is encrypted in transit (HTTPS). Users can request deletion.
    - **Content rating:** social / user-generated content, with reporting and blocking available.
-   - **Target audience:** 13+ (the sign-up form asks for a date of birth).
+   - **Target audience:** 13+.
+   - **Child safety standards:** Google asks social apps for a public page with them and a contact address.
+   - **App access:** a test account for Google's reviewers.
+6. Declare the sensitive permissions under App content: full-screen intent (incoming calls), media projection
+   (screen sharing in calls), and the `specialUse` service with the battery exemption (calls while the app is closed).
+   Google expects calls and messages to arrive through Firebase instead of the last two; move to Firebase before
+   applying for production.
 
 ## Versioning
 

@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { Button } from '@/components/ui';
 import { get } from '@/lib/api';
 import { formatMoney, type CreatorPublic } from '@/lib/money';
+import { inStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useAuth } from '@/providers/auth';
 import { SubscribeSheet, TipSheet } from './pay';
@@ -24,6 +25,7 @@ export function CreatorCard({ userId, username, name, openJoin }: { userId: stri
   if (!data?.isCreator || (!data.tipsEnabled && data.tiers.length === 0)) return null;
   const cheapest = data.tiers.length ? Math.min(...data.tiers.map((t) => t.priceMinor)) : null;
   const member = data.membership?.status === 'active' || (data.membership && new Date(data.membership.currentPeriodEnd) > new Date());
+  if (inStore && !member && !data.tagline) return null; // nothing left to show
   const needLogin = () => router.push('/login');
 
   return (
@@ -35,14 +37,14 @@ export function CreatorCard({ userId, username, name, openJoin }: { userId: stri
       </View>
       {!!data.tagline && <Text style={{ color: c.foreground, fontSize: 14 }}>{data.tagline}</Text>}
       {member && data.membership && <Text style={{ color: c.mutedFg, fontSize: 12 }}>Access until {new Date(data.membership.currentPeriodEnd).toLocaleDateString()}</Text>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {!inStore && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {data.tiers.length > 0 && (
           <Button size="sm" icon={<Sparkles size={14} color="#fff" />} title={member ? 'Extend membership' : `Become a member${cheapest != null ? ` · ${formatMoney(cheapest)}/mo` : ''}`} onPress={() => (user ? setJoin(true) : needLogin())} />
         )}
         {data.tipsEnabled && <Button size="sm" variant="secondary" icon={<Heart size={14} color={c.pink} />} title="Tip" onPress={() => (user ? setTip(true) : needLogin())} />}
-      </View>
-      {user && data.tiers.length > 0 && <SubscribeSheet open={join} onClose={() => setJoin(false)} creatorName={name} info={data} />}
-      {user && data.tipsEnabled && <TipSheet open={tip} onClose={() => setTip(false)} creatorId={userId} creatorName={name} />}
+      </View>}
+      {!inStore && user && data.tiers.length > 0 && <SubscribeSheet open={join} onClose={() => setJoin(false)} creatorName={name} info={data} />}
+      {!inStore && user && data.tipsEnabled && <TipSheet open={tip} onClose={() => setTip(false)} creatorId={userId} creatorName={name} />}
     </View>
   );
 }

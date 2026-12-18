@@ -6,6 +6,7 @@ import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { Button, Sheet, Spinner } from '@/components/ui';
 import { errorMessage, get, post } from '@/lib/api';
 import { formatMoney, toMinor, type CreatorPublic, type PayRequest, type Provider } from '@/lib/money';
+import { inStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useAuth } from '@/providers/auth';
 import { useToast } from '@/providers/toast';
@@ -16,6 +17,7 @@ import { useToast } from '@/providers/toast';
  * `minymask://checkout` (the web result page does that for checkouts started with client: 'app'); the checkout
  * screen also re-checks whenever the app comes back to the front, so returning by hand works too. Test payments
  * (local development only) are confirmed in the app itself. No native browser module is used, so this ships by OTA.
+ * Store builds (lib/store) have no payments at all: every button that leads here is left out.
  */
 const PROVIDER_LABEL: Record<Provider, { label: string; hint: string; Icon: typeof CreditCard }> = {
   stripe: { label: 'Card (Stripe)', hint: 'Visa, Mastercard, Amex — charged in US dollars', Icon: CreditCard },
@@ -48,8 +50,10 @@ export function usePay() {
   const router = useRouter();
   const toast = useToast();
   return useMutation({
-    mutationFn: (r: PayRequest & { provider: Provider; phone?: string }) =>
-      post<{ paymentId: string; redirectUrl: string }>('/payments', { ...r, client: 'app' }).then((res) => ({ ...res, provider: r.provider })),
+    mutationFn: async (r: PayRequest & { provider: Provider; phone?: string }) => {
+      if (inStore) throw new Error('Payments are not available in this app');
+      return post<{ paymentId: string; redirectUrl: string }>('/payments', { ...r, client: 'app' }).then((res) => ({ ...res, provider: r.provider }));
+    },
     onSuccess: ({ paymentId, redirectUrl, provider }) => {
       if (provider === 'test') return router.push(`/checkout?payment=${paymentId}&test=1`);
       // Only ever open Stripe / SSLCommerz
@@ -238,17 +242,17 @@ export function LockedPostPanel({ postId, access, priceMinor, mediaCount, author
   return (
     <View style={{ marginTop: 10, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border, backgroundColor: c.muted + '99', padding: 16, alignItems: 'center', gap: 6 }}>
       <Lock size={24} color={c.mutedFg} />
-      <Text style={{ color: c.foreground, fontWeight: '700', fontSize: 14 }}>{access === 'paid' ? 'Paid post' : 'Members only'}</Text>
+      <Text style={{ color: c.foreground, fontWeight: '700', fontSize: 14 }}>{access === 'paid' && !inStore ? 'Paid post' : 'Members only'}</Text>
       <Text style={{ color: c.mutedFg, fontSize: 12, textAlign: 'center' }}>
         {mediaCount > 0 ? `${mediaCount} attachment${mediaCount > 1 ? 's' : ''} and the full text ` : 'The full post '}
-        {access === 'paid' ? 'unlock after a one-time payment, or with a membership.' : `are for ${authorName}'s members.`}
+        {access === 'paid' && !inStore ? 'unlock after a one-time payment, or with a membership.' : `are for ${authorName}'s members.`}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 }}>
+      {!inStore && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 }}>
         {access === 'paid' && priceMinor != null && (
           <Button size="sm" icon={<Lock size={14} color="#fff" />} title={`Unlock for ${formatMoney(priceMinor)}`} onPress={() => (user ? setOpen(true) : router.push('/login'))} />
         )}
         <Button size="sm" variant="secondary" icon={<Sparkles size={14} color={c.foreground} />} title="See memberships" onPress={() => router.push(`/profile/${authorUsername}?join=1`)} />
-      </View>
+      </View>}
       <Sheet open={open} onClose={() => !co.pay.isPending && setOpen(false)} title="Unlock this post" scroll>
         <SheetBody>
           <Hint>One-time payment of {priceMinor != null ? formatMoney(priceMinor) : ''}. You keep access to this post.</Hint>

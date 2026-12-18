@@ -9,6 +9,7 @@ import { BackBar } from '@/components/top-bar';
 import { Button, Card, Center, Sheet, Spinner } from '@/components/ui';
 import { del, errorMessage, get, post } from '@/lib/api';
 import { formatMoney, toMinor, type Currency } from '@/lib/money';
+import { inStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { timeAgo } from '@/lib/utils';
 import { useAuth } from '@/providers/auth';
@@ -157,7 +158,7 @@ export default function WalletScreen() {
               <View key={a.businessId} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, borderColor: c.border, paddingHorizontal: 12, paddingVertical: 8 }}>
                 <Text numberOfLines={1} style={{ flex: 1, color: c.foreground, fontWeight: '600' }}>{a.name}</Text>
                 <Text style={{ color: c.foreground }}>{formatMoney(a.balanceMinor)}</Text>
-                <Button size="sm" icon={<Plus size={14} color="#fff" />} title="Add" onPress={() => setTopUp(a)} />
+                {!inStore && <Button size="sm" icon={<Plus size={14} color="#fff" />} title="Add" onPress={() => setTopUp(a)} />}
               </View>
             ))}
           </Section>
