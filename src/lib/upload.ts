@@ -142,8 +142,8 @@ export async function uploadAsset(asset: ImagePickerAsset, purpose: Purpose = 'p
 }
 
 /** Upload any local file (e.g. a voice recording) by URI. */
-export async function uploadUri(uri: string, contentType: string, purpose: Purpose, filename?: string, knownSize?: number): Promise<UploadedMedia> {
-  return uploadPrepared({ uri, mime: contentType, name: filename, size: knownSize, variants: [] }, purpose);
+export async function uploadUri(uri: string, contentType: string, purpose: Purpose, filename?: string, knownSize?: number, meta?: { dur?: number }): Promise<UploadedMedia> {
+  return uploadPrepared({ uri, mime: contentType, name: filename, size: knownSize, meta, variants: [] }, purpose);
 }
 
 const bodyOf = async (uri: string): Promise<Blob | File> => (Platform.OS === 'web' ? (await fetch(uri)).blob() : new File(uri));

@@ -241,6 +241,8 @@ export interface PublicSettings {
     mediaUploadsEnabled: boolean;
     messagingEnabled: boolean;
     videoUploadsEnabled: boolean;
+    /** Missing on an older server = off. */
+    voicePostsEnabled?: boolean;
     requireEmailVerification: boolean;
     maintenanceMode: boolean;
     maintenanceMessage: string;

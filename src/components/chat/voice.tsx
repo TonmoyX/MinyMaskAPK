@@ -1,7 +1,7 @@
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, type AudioPlayer } from 'expo-audio';
 import { Pause, Play } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useTheme } from '@/lib/theme';
 
 const MAX_SECONDS = 300; // 5 minutes per voice message (same as web)
@@ -21,16 +21,20 @@ function bars(seed: string, n = 32) {
 }
 
 /** ▶ + waveform + time + speed (Telegram-style), like the website. */
-export function VoicePlayer({ url, duration, seed, mine }: { url: string; duration?: number; seed: string; mine: boolean }) {
-  const { c } = useTheme();
+export function VoicePlayer({ url, duration, seed, mine, wide, autoPlay = false, paused = false }: {
+  url: string; duration?: number; seed: string; mine: boolean;
+  /** Posts: fills the card. */
+  wide?: boolean;
+  /** Start as soon as it's loaded (it was mounted by a tap on play). */
+  autoPlay?: boolean;
+  /** Pause from outside, e.g. the screen was left. */
+  paused?: boolean;
+}) {
   const player = useAudioPlayer(url, { updateInterval: 200 });
   const st = useAudioPlayerStatus(player);
   const [rate, setRate] = useState(1);
-  const [w, setW] = useState(0);
-  const [wave] = useState(() => bars(seed));
   const len = st.duration && Number.isFinite(st.duration) ? st.duration : duration ?? 0;
   const pos = st.currentTime ?? 0;
-  const progress = len ? Math.min(1, pos / len) : 0;
 
   useEffect(() => {
     if (st.didJustFinish) { player.pause(); void player.seekTo(0); }
@@ -44,18 +48,47 @@ export function VoicePlayer({ url, duration, seed, mine }: { url: string; durati
     if (len && pos >= len - 0.2) void player.seekTo(0);
     player.play();
   };
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoPlay || autoStarted.current) return;
+    autoStarted.current = true;
+    toggle();
+    // Only once, when it appears
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (paused) player.pause(); }, [paused, player]);
+
+  return (
+    <VoiceFace
+      seed={seed} mine={mine} wide={wide} len={len} pos={pos} playing={st.playing} rate={rate} loading={autoPlay && !st.isLoaded}
+      onToggle={toggle}
+      onSeek={(at) => { if (len) void player.seekTo(at * len); }}
+      onRate={() => { const next = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1; setRate(next); player.setPlaybackRate(next); }}
+    />
+  );
+}
+
+/** How a voice note looks. Posts show it without a player until it's tapped. */
+export function VoiceFace({ seed, mine, wide = false, len, pos, playing, rate, loading = false, onToggle, onSeek, onRate }: {
+  seed: string; mine: boolean; wide?: boolean; len: number; pos: number; playing: boolean; rate: number; loading?: boolean;
+  onToggle: () => void; onSeek?: (at: number) => void; onRate?: () => void;
+}) {
+  const { c } = useTheme();
+  const [w, setW] = useState(0);
+  const [wave] = useState(() => bars(seed, wide ? 44 : 32));
+  const progress = len ? Math.min(1, pos / len) : 0;
   const fg = mine ? '#fff' : c.primary;
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 230, paddingVertical: 2 }}>
-      <Pressable onPress={toggle} accessibilityLabel={st.playing ? 'Pause voice message' : 'Play voice message'} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: mine ? '#fff' : c.primary, alignItems: 'center', justifyContent: 'center' }}>
-        {st.playing ? <Pause size={20} color={mine ? c.primary : '#fff'} fill={mine ? c.primary : '#fff'} /> : <Play size={20} color={mine ? c.primary : '#fff'} fill={mine ? c.primary : '#fff'} style={{ marginLeft: 2 }} />}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: wide ? '100%' : 230, paddingVertical: 2 }}>
+      <Pressable onPress={onToggle} accessibilityLabel={playing ? 'Pause voice message' : 'Play voice message'} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: mine ? '#fff' : c.primary, alignItems: 'center', justifyContent: 'center' }}>
+        {loading ? <ActivityIndicator size="small" color={mine ? c.primary : '#fff'} /> : playing ? <Pause size={20} color={mine ? c.primary : '#fff'} fill={mine ? c.primary : '#fff'} /> : <Play size={20} color={mine ? c.primary : '#fff'} fill={mine ? c.primary : '#fff'} style={{ marginLeft: 2 }} />}
       </Pressable>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Pressable
           onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
-          onPress={(e) => { if (len && w) void player.seekTo((e.nativeEvent.locationX / w) * len); }}
-          style={{ height: 28, flexDirection: 'row', alignItems: 'center', gap: 2 }}
+          onPress={(e) => { if (w) onSeek?.(e.nativeEvent.locationX / w); }}
+          style={{ height: 28, flexDirection: 'row', alignItems: 'center', ...(wide ? { justifyContent: 'space-between' } : { gap: 2 }) }}
           accessibilityRole="adjustable"
           accessibilityLabel="Seek"
         >
@@ -64,9 +97,9 @@ export function VoicePlayer({ url, duration, seed, mine }: { url: string; durati
           ))}
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
-          <Text style={{ fontSize: 11, color: mine ? 'rgba(255,255,255,0.8)' : c.mutedFg, fontVariant: ['tabular-nums'] }}>{formatDuration(st.playing || pos ? pos : len)}</Text>
+          <Text style={{ fontSize: 11, color: mine ? 'rgba(255,255,255,0.8)' : c.mutedFg, fontVariant: ['tabular-nums'] }}>{formatDuration(playing || pos ? pos : len)}</Text>
           <Pressable
-            onPress={() => { const next = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1; setRate(next); player.setPlaybackRate(next); }}
+            onPress={onRate}
             accessibilityLabel="Playback speed"
             style={{ borderRadius: 10, paddingHorizontal: 6, backgroundColor: mine ? 'rgba(255,255,255,0.2)' : c.primary + '1a' }}
           >

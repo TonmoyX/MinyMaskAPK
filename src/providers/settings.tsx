@@ -9,7 +9,7 @@ const DEFAULTS: PublicSettings = {
   site: { name: 'MinyMask', tagline: '', description: '', logoUrl: null, footerText: '', announcement: { enabled: false, text: '', variant: 'info', link: null } },
   features: {
     registrationEnabled: true, anonymousPostingEnabled: true, commentsEnabled: true, mediaUploadsEnabled: true, messagingEnabled: true,
-    videoUploadsEnabled: true, requireEmailVerification: false, maintenanceMode: false, maintenanceMessage: '',
+    videoUploadsEnabled: true, voicePostsEnabled: false, requireEmailVerification: false, maintenanceMode: false, maintenanceMessage: '',
   },
   limits: { maxPostLength: 5000, maxCommentLength: 2000, maxMediaPerPost: 10, maxImageMb: 10, maxVideoMb: 200, anonAccountAgeHours: 0 },
 };

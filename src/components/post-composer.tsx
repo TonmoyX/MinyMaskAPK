@@ -3,10 +3,10 @@ import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { Ban, Check, ChevronDown, Globe2, ImagePlus, Lock, Play, Search, UserRound, UserRoundPlus, Users, VenetianMask, X } from 'lucide-react-native';
+import { Ban, Check, ChevronDown, Globe2, ImagePlus, Lock, Mic, Play, Search, UserRound, UserRoundPlus, Users, VenetianMask, X } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
+  ActivityIndicator, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
 import { errorMessage, get, post, SITE_URL } from '@/lib/api';
 import { prependPost } from '@/lib/cache';
@@ -18,6 +18,7 @@ import { useSettings } from '@/providers/settings';
 import { useToast } from '@/providers/toast';
 import { AnonCheck } from './anon-check';
 import { AnonAvatar, Avatar, Spinner } from './ui';
+import { uploadDraft, VoiceDraft, type VoiceDraftState } from './voice-post';
 
 const SKY = '#0ea5e9';
 const MAX_TAGS = 20;
@@ -54,7 +55,13 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted, ba
   const policyRef = useRef<ComponentRef<typeof Pressable>>(null);
   const [innerOpen, setInnerOpen] = useState(false);
   const open = openProp ?? innerOpen;
-  const setOpen = (o: boolean) => { setInnerOpen(o); onOpenChange?.(o); };
+  const [recording, setRecording] = useState(false);
+  const [voice, setVoice] = useState<VoiceDraftState | null>(null);
+  const setOpen = (o: boolean) => {
+    if (!o && recording) { toast('Finish or delete your recording first'); return; }
+    setInnerOpen(o);
+    onOpenChange?.(o);
+  };
   const [content, setContent] = useState('');
   const [mode, setMode] = useState<Visibility>(defaultMode);
   const [sharePolicy, setSharePolicy] = useState<SharePolicy>('everyone');
@@ -92,17 +99,19 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted, ba
   const canTag = !anon && !community;
   const effectiveTags = canTag ? tags : [];
 
-  const reset = () => { setContent(''); setFiles([]); setAccess('public'); setTags([]); setTagging(false); setOpen(false); };
+  const reset = () => { setContent(''); setFiles([]); setVoice(null); setAccess('public'); setTags([]); setTagging(false); setOpen(false); };
   const create = useMutation({
-    mutationFn: () =>
-      post<{ post: Post }>(anon ? '/posts/anonymous' : '/posts', {
+    mutationFn: async () => {
+      const voiceId = await uploadDraft(voice, setVoice);
+      return post<{ post: Post }>(anon ? '/posts/anonymous' : '/posts', {
         content,
-        mediaIds: files.map((f) => f.id!),
+        mediaIds: [...(voiceId ? [voiceId] : []), ...files.map((f) => f.id!)],
         sharePolicy: effectivePolicy,
         ...(effectiveTags.length ? { tagIds: effectiveTags.map((t) => t.id) } : {}),
         ...(community ? { communityId: community.id } : {}),
         ...(effectiveAccess !== 'public' ? { access: effectiveAccess, ...(effectiveAccess === 'paid' ? { priceMinor } : {}) } : {}),
-      }),
+      });
+    },
     onSuccess: ({ post: p }) => {
       if (community) {
         onPosted?.(p);
@@ -127,8 +136,12 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted, ba
 
   if (!user) return null;
 
+  const canVoice = features.mediaUploadsEnabled && !!features.voicePostsEnabled;
+  const hasVoice = recording || !!voice;
+  const attached = files.length + (hasVoice ? 1 : 0);
+  const startVoice = () => { Keyboard.dismiss(); setRecording(true); };
   const pickMedia = async () => {
-    const room = limits.maxMediaPerPost - files.length;
+    const room = limits.maxMediaPerPost - attached;
     if (room <= 0) return toast(`Max ${limits.maxMediaPerPost} attachments`, 'error');
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return toast('Allow photo access to add photos or videos', 'error');
@@ -157,11 +170,11 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted, ba
 
   const uploading = files.some((f) => !f.id);
   const over = content.length > limits.maxPostLength;
-  const canSubmit = !!(content.trim() || files.length) && !uploading && !over && !create.isPending && !blockedReason
+  const canSubmit = !!(content.trim() || files.length || voice) && !recording && !uploading && !over && !create.isPending && !blockedReason
     && (effectiveAccess !== 'paid' || (Number.isFinite(priceMinor) && priceMinor >= 100));
   const first = user.displayName.split(' ')[0];
-  const hasDraft = content.trim().length > 0 || files.length > 0;
-  const big = !files.length && content.length < 90;
+  const hasDraft = content.trim().length > 0 || attached > 0;
+  const big = !attached && content.length < 90;
   const chipBg = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)';
   const openMenu = (kind: 'mode' | 'policy') => {
     const ref = (kind === 'mode' ? modeRef : policyRef).current as unknown as Measurable | null;
@@ -178,7 +191,7 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted, ba
         </Pressable>
         <Pressable onPress={() => setOpen(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, height: 40, borderRadius: 20, justifyContent: 'center', paddingHorizontal: 16, backgroundColor: pressed ? c.accent : c.muted })}>
           <Text numberOfLines={1} style={{ fontSize: 15, color: hasDraft && !blockedReason ? c.foreground : c.mutedFg }}>
-            {blockedReason ?? (hasDraft ? content.trim() || `${files.length} attachment${files.length > 1 ? 's' : ''}` : community ? `Write something in ${community.name}…` : `What's on your mind, ${first}?`)}
+            {blockedReason ?? (hasDraft ? content.trim() || (files.length ? `${attached} attachment${attached > 1 ? 's' : ''}` : '🎤 Voice note') : community ? `Write something in ${community.name}…` : `What's on your mind, ${first}?`)}
           </Text>
         </Pressable>
         {features.mediaUploadsEnabled && (
@@ -251,8 +264,10 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted, ba
                 placeholder={anon ? "Say what you really think. Other users won't know it's you." : `What's on your mind, ${first}?`}
                 placeholderTextColor={c.mutedFg}
                 multiline
-                style={{ marginTop: 12, color: c.foreground, fontSize: big ? 24 : 16, lineHeight: big ? 30 : 21, minHeight: (files.length ? 3 : 5) * (big ? 30 : 21), textAlignVertical: 'top', paddingVertical: 0 }}
+                style={{ marginTop: 12, color: c.foreground, fontSize: big ? 24 : 16, lineHeight: big ? 30 : 21, minHeight: (attached ? 3 : 5) * (big ? 30 : 21), textAlignVertical: 'top', paddingVertical: 0 }}
               />
+
+              <VoiceDraft recording={recording} draft={voice} anon={anon} onRecorded={(r) => { setRecording(false); if (r) setVoice(r); }} onRemove={() => setVoice(null)} />
 
               {files.length > 0 && (
                 <View style={{ marginBottom: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6, borderRadius: 12, borderWidth: 1, borderColor: c.border, padding: 6 }}>
@@ -295,8 +310,13 @@ export function PostComposer({ defaultMode = 'identity', community, onPosted, ba
                       <UserRoundPlus size={24} color={SKY} />
                     </Pressable>
                   )}
+                  {canVoice && (
+                    <Pressable onPress={startVoice} disabled={hasVoice || attached >= limits.maxMediaPerPost || create.isPending} accessibilityLabel="Record a voice note" style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: hasVoice || attached >= limits.maxMediaPerPost ? 0.4 : 1 }}>
+                      <Mic size={24} color={c.primary} />
+                    </Pressable>
+                  )}
                   {features.mediaUploadsEnabled && (
-                    <Pressable onPress={() => void pickMedia()} disabled={files.length >= limits.maxMediaPerPost} accessibilityLabel="Add photo or video" style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: files.length >= limits.maxMediaPerPost ? 0.4 : 1 }}>
+                    <Pressable onPress={() => void pickMedia()} disabled={attached >= limits.maxMediaPerPost} accessibilityLabel="Add photo or video" style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', opacity: attached >= limits.maxMediaPerPost ? 0.4 : 1 }}>
                       <ImagePlus size={24} color={c.anon} />
                     </Pressable>
                   )}

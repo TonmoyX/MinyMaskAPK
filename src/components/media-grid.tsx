@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Media } from '@/lib/types';
 import { NetImage } from './net-image';
 import { FeedVideo, mediaBox } from './video';
+import { PostVoice } from './voice-post';
 
 /** Photo sizes seen so far: scrolling back to a post keeps its box shape straight away (no jump, no re-measure). */
 const imageSizes = new Map<string, { width: number; height: number }>();
@@ -45,6 +46,19 @@ const sizeOf = (m: Media) => (m.w && m.h ? { width: m.w, height: m.h } : undefin
 
 /** Post media, edge to edge like the web feed: 1 = full, 2+ = grid, "+N" on the 4th. Tap an image for full screen. */
 export function MediaGrid({ media }: { media: Media[] }) {
+  // A voice note sits above the photos and videos, never in their grid
+  const voices = media.filter((m) => m.type === 'audio');
+  if (!voices.length) return <VisualGrid media={media} />;
+  const visual = media.filter((m) => m.type !== 'audio');
+  return (
+    <>
+      {voices.map((m) => <PostVoice key={m.url} media={m} style={{ marginHorizontal: 14, marginBottom: visual.length ? 10 : 4 }} />)}
+      <VisualGrid media={visual} />
+    </>
+  );
+}
+
+function VisualGrid({ media }: { media: Media[] }) {
   const [viewer, setViewer] = useState<number | null>(null);
   // Real width of the card (feed cards are inset from the screen edges); screen width until measured
   const [measured, setMeasured] = useState(cardWidth);

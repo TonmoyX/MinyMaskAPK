@@ -180,7 +180,7 @@ function PostCardInner({ post, variant = 'feed', hideMedia = false }: { post: Po
               <Text style={{ color: c.mutedFg, fontSize: 12 }}>· {timeAgo(post.sharedPost.createdAt)}</Text>
             </View>
             {!!post.sharedPost.content && <Text numberOfLines={6} style={{ color: c.foreground, paddingHorizontal: 10, paddingBottom: 10 }}>{post.sharedPost.content}</Text>}
-            {post.sharedPost.media.length > 0 && <MediaGrid media={post.sharedPost.media.slice(0, 1)} />}
+            {post.sharedPost.media.length > 0 && <MediaGrid media={[...post.sharedPost.media.filter((m) => m.type === 'audio'), ...post.sharedPost.media.filter((m) => m.type !== 'audio').slice(0, 1)]} />}
           </Pressable>
         ) : (
           <Text style={{ color: c.mutedFg, margin: 14, padding: 12, borderRadius: 12, backgroundColor: c.muted }}>This content isn&apos;t available right now.</Text>

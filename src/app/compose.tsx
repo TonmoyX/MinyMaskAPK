@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronDown, Image as ImageIcon, Play, UserRound, VenetianMask, X } from 'lucide-react-native';
+import { ChevronDown, Image as ImageIcon, Mic, Play, UserRound, VenetianMask, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { AnonCheck } from '@/components/anon-check';
 import { policiesFor, SHARE_POLICIES } from '@/components/post-card';
 import { BackBar } from '@/components/top-bar';
 import { AnonAvatar, Avatar, Button, Center, Sheet, SheetItem, Spinner } from '@/components/ui';
+import { PostVoice, RemoveButton, uploadDraft, VoiceDraft, type VoiceDraftState } from '@/components/voice-post';
 import { errorMessage, get, patch, post as apiPost } from '@/lib/api';
 import { patchPost, prependPost } from '@/lib/cache';
 import { useTheme } from '@/lib/theme';
@@ -42,6 +43,8 @@ function Composer({ editing, initialMode, autoPick, community }: { editing?: Pos
   const [items, setItems] = useState<Item[]>(() => editing?.media.map((m, i) => ({ key: m.id ?? `${m.url}-${i}`, uri: m.url, type: m.type, id: m.id })) ?? []);
   const [mode, setMode] = useState<Visibility>(editing?.visibility ?? (community?.anonPolicy === 'anon_only' ? 'anonymous' : initialMode));
   const [policy, setPolicy] = useState<SharePolicy>(editing?.sharePolicy ?? 'everyone');
+  const [recording, setRecording] = useState(false);
+  const [voice, setVoice] = useState<VoiceDraftState | null>(null);
   const [modeOpen, setModeOpen] = useState(false);
   const [policyOpen, setPolicyOpen] = useState(false);
 
@@ -50,8 +53,17 @@ function Composer({ editing, initialMode, autoPick, community }: { editing?: Pos
   const anon = mode === 'anonymous';
   const effectivePolicy: SharePolicy = anon && policy === 'friends' ? 'everyone' : policy;
 
+  // One voice note per post: the one already on it (editing) or a new recording
+  const kept = items.find((it) => it.type === 'audio');
+  const visual = items.filter((it) => it.type !== 'audio');
+  const attached = items.length + (recording || voice ? 1 : 0);
+  const hasVoice = !!kept || recording || !!voice;
+  const regular = !editing?.isShare && (editing?.postType ?? 'regular') === 'regular';
+  const canVoice = features.mediaUploadsEnabled && !!features.voicePostsEnabled && regular;
+  const voiceOff = hasVoice || attached >= limits.maxMediaPerPost;
+
   const pick = async () => {
-    const left = limits.maxMediaPerPost - items.length;
+    const left = limits.maxMediaPerPost - attached;
     if (left <= 0) return toast(`Up to ${limits.maxMediaPerPost} photos or videos`, 'error');
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return toast('Allow photo access to add media', 'error');
@@ -84,11 +96,12 @@ function Composer({ editing, initialMode, autoPick, community }: { editing?: Pos
   }, [autoPick]);
 
   const uploading = items.some((i) => i.uploading);
-  const canSubmit = !uploading && (text.trim().length > 0 || items.length > 0) && text.length <= limits.maxPostLength;
+  const canSubmit = !uploading && !recording && (text.trim().length > 0 || attached > 0) && text.length <= limits.maxPostLength;
 
   const submit = useMutation({
     mutationFn: async () => {
-      const mediaIds = items.map((i) => i.id).filter((x): x is string => !!x);
+      const voiceId = await uploadDraft(voice, setVoice);
+      const mediaIds = [voiceId, ...items.map((i) => i.id)].filter((x): x is string => !!x);
       if (editing) {
         const mediaChanged = JSON.stringify(mediaIds) !== JSON.stringify(editing.media.map((m) => m.id));
         return patch<{ post: Post }>(`/posts/${editing.id}`, {
@@ -153,13 +166,20 @@ function Composer({ editing, initialMode, autoPick, community }: { editing?: Pos
             placeholderTextColor={c.mutedFg}
             multiline
             autoFocus={!autoPick}
-            style={{ color: c.foreground, fontSize: items.length || text.length > 120 ? 17 : 22, minHeight: 140, textAlignVertical: 'top' }}
+            style={{ color: c.foreground, fontSize: attached || text.length > 120 ? 17 : 22, minHeight: 140, textAlignVertical: 'top' }}
           />
           {anon && text.trim().length > 0 && <AnonCheck text={text} onUse={setText} />}
           {text.length > limits.maxPostLength * 0.9 && <Text style={{ color: text.length > limits.maxPostLength ? c.destructive : c.mutedFg, fontSize: 12, textAlign: 'right' }}>{text.length}/{limits.maxPostLength}</Text>}
-          {items.length > 0 && (
+          {kept && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <PostVoice media={editing?.media.find((m) => m.id === kept.id) ?? { url: kept.uri, type: 'audio' }} style={{ flex: 1 }} />
+              <RemoveButton onPress={() => setItems((all) => all.filter((x) => x.key !== kept.key))} />
+            </View>
+          )}
+          <VoiceDraft recording={recording} draft={voice} anon={anon} onRecorded={(r) => { setRecording(false); if (r) setVoice(r); }} onRemove={() => setVoice(null)} />
+          {visual.length > 0 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {items.map((it) => (
+              {visual.map((it) => (
                 <View key={it.key} style={{ width: '32%', aspectRatio: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: c.muted }}>
                   <Image source={{ uri: it.uri }} style={{ flex: 1 }} contentFit="cover" />
                   {it.type === 'video' && <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}><Play size={26} color="#fff" fill="#fff" /></View>}
@@ -173,10 +193,18 @@ function Composer({ editing, initialMode, autoPick, community }: { editing?: Pos
           )}
         </ScrollView>
         {features.mediaUploadsEnabled && (
-          <Pressable onPress={pick} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderTopWidth: 1, borderColor: c.border }}>
-            <ImageIcon size={24} color="#22c55e" />
-            <Text style={{ color: c.foreground, fontWeight: '600' }}>Photo/video</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.border }}>
+            <Pressable onPress={pick} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 }}>
+              <ImageIcon size={24} color="#22c55e" />
+              <Text style={{ color: c.foreground, fontWeight: '600' }}>Photo/video</Text>
+            </Pressable>
+            {canVoice && (
+              <Pressable onPress={() => { Keyboard.dismiss(); setRecording(true); }} disabled={voiceOff} accessibilityLabel="Record a voice note" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, opacity: voiceOff ? 0.4 : 1 }}>
+                <Mic size={24} color={c.primary} />
+                <Text style={{ color: c.foreground, fontWeight: '600' }}>Voice</Text>
+              </Pressable>
+            )}
+          </View>
         )}
       </KeyboardAvoidingView>
 
